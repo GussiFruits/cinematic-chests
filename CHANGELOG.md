@@ -1,0 +1,19 @@
+# Changelog
+
+Each release's notes are taken from its section here (`## <version>`) for the GitHub release and the CurseForge file.
+
+## 0.1.1
+
+- **First Forge 1.20.1 release.** It matches the NeoForge 1.21.1 version 0.1.1: chests, trapped chests, ender chests, barrels and
+  shulker boxes open as Cinematic Interactions scenes; other mods' storage is detected or added in the startup config; and
+  Sophisticated Storage's upgrades (rack, crafting, stonecutter, smelting and auto-smelting, filters with tags, jukebox,
+  alchemy) work inside the scene.
+- Storage with a block on top opens from its front, with the upgrade rack along the bottom and upgrade panels standing in front.
+- Needs Forge 47.1 or newer and Cinematic Interactions 0.18.30 or newer (0.18.x) for Forge 1.20.1, on both client and server.
+
+## 0.1.0
+
+- (NeoForge 1.21.1 only) First release: chests, trapped chests, ender chests, barrels and shulker boxes open as Cinematic Interactions scenes.
+- Modded storage is detected automatically, and more can be added in the startup config.
+- Built-in Sophisticated Storage support: upgrade rack, crafting, stonecutter, smelting and auto-smelting, filters with tags,
+  jukebox and alchemy, all inside the scene.
