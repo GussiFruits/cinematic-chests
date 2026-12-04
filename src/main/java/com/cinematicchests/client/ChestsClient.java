@@ -3,15 +3,15 @@ package com.cinematicchests.client;
 import com.cinematicchests.StorageBlocks;
 import dev.dyslexic.cinematic.api.AddonStations;
 import dev.dyslexic.cinematic.api.client.AddonScenes;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 /** Client setup: one scene factory per registered storage block. Runs after the common setup registered the stations. */
 public final class ChestsClient {
     private ChestsClient() {}
 
     public static void init(IEventBus modBus) {
-        modBus.addListener(FMLClientSetupEvent.class, event -> registerScenes());
+        modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(ChestsClient::registerScenes));
     }
 
     private static void registerScenes() {

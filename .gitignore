@@ -8,6 +8,9 @@ build/
 .gradle/
 run/
 run-client2/
+run-forge/
+run-forge-client2/
+run-forge-server/
 bin/
 out/
 .idea/

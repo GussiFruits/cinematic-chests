@@ -117,7 +117,7 @@ public final class StorageBlocks {
         List<String> lines = new ArrayList<>();
         if (StartupConfig.BUILT_IN.get()) {
             for (Map.Entry<String, List<String>> mod : BUILT_IN.entrySet()) {
-                if (net.neoforged.fml.ModList.get().isLoaded(mod.getKey())) lines.addAll(mod.getValue());
+                if (net.minecraftforge.fml.ModList.get().isLoaded(mod.getKey())) lines.addAll(mod.getValue());
             }
         }
         lines.addAll(StartupConfig.EXTRA.get());
@@ -145,7 +145,7 @@ public final class StorageBlocks {
             if (matched == 0) {
                 // a line for a mod that isn't installed is normal (one config for several modpacks): only say so when debugging
                 String namespace = line.contains(":") ? line.substring(0, line.indexOf(':')).trim() : "";
-                if (net.neoforged.fml.ModList.get().isLoaded(namespace)) {
+                if (net.minecraftforge.fml.ModList.get().isLoaded(namespace)) {
                     CinematicChests.LOGGER.warn("[Cinematic Chests] extraContainers: no block matches '{}'", line);
                 } else {
                     CinematicChests.LOGGER.debug("[Cinematic Chests] extraContainers: '{}' skipped, {} is not installed", line, namespace);

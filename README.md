@@ -2,11 +2,11 @@
 
 [![Build](https://github.com/GussiFruits/cinematic-chests/actions/workflows/build.yml/badge.svg)](https://github.com/GussiFruits/cinematic-chests/actions/workflows/build.yml)
 
-An add-on for [Cinematic Interactions](https://www.curseforge.com/minecraft/mc-mods/cinematic-interactions) (NeoForge 1.21.1). Chests, trapped chests, ender chests, barrels and shulker boxes open as first-person scenes instead of a window. You can move from a chest to a crafting table, furnace or any other station, and back, without leaving the cinematic view.
+An add-on for [Cinematic Interactions](https://www.curseforge.com/minecraft/mc-mods/cinematic-interactions) (Forge 1.20.1; this is the `forge-1.20.1` branch, the NeoForge 1.21.1 version is on `main`). Chests, trapped chests, ender chests, barrels and shulker boxes open as first-person scenes instead of a window. You can move from a chest to a crafting table, furnace or any other station, and back, without leaving the cinematic view.
 
 ## Install
 
-Put the jar on **both client and server** next to Cinematic Interactions **0.18.x** (0.18.30 or newer) and NeoForge 21.1.200 or newer, for Minecraft 1.21.1.
+Put the jar on **both client and server** next to Cinematic Interactions **0.18.x** (0.18.30 or newer) and Forge 47.1 or newer, for Minecraft 1.20.1.
 
 Nothing else is required. Support for other mods turns on only when they are installed. Sophisticated Storage is an optional dependency: version 1.5.39 or newer of Sophisticated Core.
 

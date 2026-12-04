@@ -12,26 +12,23 @@ description='''
 An add-on for Cinematic Interactions: chests, trapped chests, ender chests, barrels and shulker boxes open as first-person scenes instead of a window, so moving between a chest and any other Cinematic Interactions station keeps the cinematic flow.
 '''
 
-[[mixins]]
-config="${mod_id}.mixins.json"
-
 [[dependencies.${mod_id}]]
-    modId="neoforge"
-    type="required"
-    versionRange="${neo_version_range}"
+    modId="forge"
+    mandatory=true
+    versionRange="${forge_version_range}"
     ordering="NONE"
     side="BOTH"
 
 [[dependencies.${mod_id}]]
     modId="minecraft"
-    type="required"
+    mandatory=true
     versionRange="${minecraft_version_range}"
     ordering="NONE"
     side="BOTH"
 
 [[dependencies.${mod_id}]]
     modId="cinematic"
-    type="required"
+    mandatory=true
     versionRange="${cinematic_version_range}"
     ordering="AFTER"
     side="BOTH"
@@ -40,7 +37,7 @@ config="${mod_id}.mixins.json"
 # with it, it has to be a version the upgrade support was built for.
 [[dependencies.${mod_id}]]
     modId="sophisticatedcore"
-    type="optional"
+    mandatory=false
     versionRange="${sophisticated_core_range}"
     ordering="NONE"
     side="BOTH"

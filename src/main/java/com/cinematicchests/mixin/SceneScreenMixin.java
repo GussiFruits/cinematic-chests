@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(value = SceneScreen.class, remap = false)
 public abstract class SceneScreenMixin {
     @Redirect(method = "drawMoveOver",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/Block;getName()Lnet/minecraft/network/chat/MutableComponent;"))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/Block;getName()Lnet/minecraft/network/chat/MutableComponent;", remap = true))
     private MutableComponent cinematicchests$name(Block block) {
         return StorageNames.of(block, Scene.neighbor);
     }

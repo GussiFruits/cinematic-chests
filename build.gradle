@@ -1,6 +1,6 @@
 plugins {
     id 'java-library'
-    id 'net.neoforged.moddev' version '2.0.148'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.148'
     id 'idea'
 }
 
@@ -12,13 +12,14 @@ version = mod_version
 group = mod_group_id
 
 base {
-    archivesName = mod_id
+    // the loader and game version in the file name: this branch's jar sits beside the NeoForge 1.21.1 one
+    archivesName = "${mod_id}-forge-${minecraft_version}"
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
-neoForge {
-    version = project.neo_version
+legacyForge {
+    version = "${minecraft_version}-${forge_version}"
 
     parchment {
         mappingsVersion = project.parchment_mappings_version
@@ -26,17 +27,20 @@ neoForge {
     }
 
     runs {
+        // own game folders: the NeoForge 1.21.1 branch's run/ holds worlds this version can't open
         client {
             client()
+            gameDirectory = project.file('run-forge')
         }
         // a second player for multiplayer tests: own game folder, own name (join the dev server at localhost)
         client2 {
             client()
-            gameDirectory = project.file('run-client2')
+            gameDirectory = project.file('run-forge-client2')
             programArguments.addAll('--username', 'Player2')
         }
         server {
             server()
+            gameDirectory = project.file('run-forge-server')
             programArgument '--nogui'
         }
         configureEach {
@@ -51,12 +55,19 @@ neoForge {
     }
 }
 
-configurations {
-    runtimeClasspath.extendsFrom localRuntime
+mixin {
+    add sourceSets.main, "${mod_id}.refmap.json"
+    config "${mod_id}.mixins.json"
 }
 
 repositories {
-    // Modrinth's Maven, used only for the dev-time modded-container test mods below.
+    // Cinematic Interactions is only on CurseForge: its jar sits in libs/ (see cinematic_jar), served as "local:<name>:<version>",
+    // because the remapping mod configurations below take coordinates, not plain files.
+    exclusiveContent {
+        forRepository { flatDir { dirs 'libs' } }
+        filter { includeGroup "local" }
+    }
+    // Modrinth's Maven, used for Sophisticated Core (compiled against) and the dev-time test mods below.
     exclusiveContent {
         forRepository { maven { url = "https://api.modrinth.com/maven" } }
         filter { includeGroup "maven.modrinth" }
@@ -64,27 +75,23 @@ repositories {
 }
 
 dependencies {
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+
     // Cinematic Interactions: compiled against, and loaded in runClient/runServer. Never bundled.
-    compileOnly files(cinematic_jar)
-    localRuntime files(cinematic_jar)
+    modCompileOnly "local:${cinematic_artifact}:${cinematic_version}"
+    modRuntimeOnly "local:${cinematic_artifact}:${cinematic_version}"
 
-    // The Sophisticated support (client/compat/SophisticatedRack, compat/SophisticatedFilters) compiles against Sophisticated Core;
-    // it is only loaded when that mod is installed, so the published jar works without it (an optional dependency).
-    compileOnly "maven.modrinth:sophisticated-core:${sophisticated_core_version}"
+    // The Sophisticated support compiles against Sophisticated Core; it is only loaded when that mod is installed, so the
+    // published jar works without it (an optional dependency).
+    modCompileOnly "maven.modrinth:sophisticated-core:${sophisticated_core_version}"
 
-    // Modded storage to test against: dev runs only, never a dependency of the published jar. Run with -Pbare to leave them
-    // all out and check the add-on on its own (vanilla storage only).
-    // Woodworks' wooden chests extend the vanilla class (auto-detected). Sophisticated Storage's don't, open with extra menu data
-    // and have bigger windows: added through extraContainers in run/config/cinematicchests-startup.toml.
-    // Sophisticated Backpacks comes with its own Cinematic Interactions add-on (backpackcinematic, MIT, CurseForge file 9819285):
-    // both add-ons hook Cinematic Interactions' MenuActions, so they are tested side by side.
+    // Modded storage to test against: dev runs only. Run with -Pbare to leave them all out (vanilla storage only).
     if (!project.hasProperty('bare')) {
-        localRuntime "maven.modrinth:woodworks:4.0.2"
-        localRuntime "maven.modrinth:blueprint:8.2.0"
-        localRuntime "maven.modrinth:sophisticated-storage:${sophisticated_storage_version}"
-        localRuntime "maven.modrinth:sophisticated-core:${sophisticated_core_version}"
-        localRuntime "maven.modrinth:sophisticated-backpacks:${sophisticated_backpacks_version}"
-        localRuntime files("libs/dev/backpackcinematic-1.3.1.jar")
+        modRuntimeOnly "maven.modrinth:woodworks:${woodworks_version}"
+        modRuntimeOnly "maven.modrinth:blueprint:${blueprint_version}"
+        modRuntimeOnly "maven.modrinth:sophisticated-storage:${sophisticated_storage_version}"
+        modRuntimeOnly "maven.modrinth:sophisticated-core:${sophisticated_core_version}"
+        modRuntimeOnly "maven.modrinth:sophisticated-backpacks:${sophisticated_backpacks_version}"
     }
 }
 
@@ -92,14 +99,14 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
     var replaceProperties = [
             minecraft_version      : minecraft_version,
             minecraft_version_range: minecraft_version_range,
-            neo_version            : neo_version,
+            forge_version          : forge_version,
+            forge_version_range    : forge_version_range,
             loader_version_range   : loader_version_range,
             mod_id                 : mod_id,
             mod_name               : mod_name,
             mod_license            : mod_license,
             mod_version            : mod_version,
             cinematic_version_range: cinematic_version_range,
-            neo_version_range      : neo_version_range,
             sophisticated_core_range: sophisticated_core_range,
     ]
     inputs.properties replaceProperties
@@ -108,7 +115,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
     into "build/generated/sources/modMetadata"
 }
 sourceSets.main.resources.srcDir generateModMetadata
-neoForge.ideSyncTask generateModMetadata
+legacyForge.ideSyncTask generateModMetadata
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
@@ -119,4 +126,9 @@ idea {
         downloadSources = true
         downloadJavadoc = true
     }
+}
+
+// Forge 1.20.1 finds a mod's mixins through its jar manifest (not mods.toml)
+tasks.named('jar', Jar).configure {
+    manifest.attributes('MixinConfigs': "${mod_id}.mixins.json")
 }

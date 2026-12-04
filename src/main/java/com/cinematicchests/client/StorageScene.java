@@ -670,7 +670,7 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
     /** Whether a menu slot is a filter slot (Sophisticated's), which holds a pattern rather than an item. */
     private boolean isFilterSlot(int index) {
         M menu = menu();
-        if (menu == null || !net.neoforged.fml.ModList.get().isLoaded("sophisticatedcore") || GuardedRack.broken()) {
+        if (menu == null || !net.minecraftforge.fml.ModList.get().isLoaded("sophisticatedcore") || GuardedRack.broken()) {
             return false;
         }
         try {
@@ -1048,7 +1048,7 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
                 GuardedRack.fail(e);
                 return;
             }
-            net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+            com.cinematicchests.CinematicChests.CHANNEL.sendToServer(
                     new com.cinematicchests.SetFilterSlotPayload(menu.containerId, hovered, pattern));
             sound(SoundEvents.ITEM_FRAME_ADD_ITEM, 0.35f, carrying ? 1.2f : 0.9f);
             return;
@@ -1298,7 +1298,7 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
                 continue;
             }
             ItemStack there = slot(index);
-            boolean ok = carried.isEmpty() || (there.isEmpty() ? mayPlace(index, carried) : ItemStack.isSameItemSameComponents(carried, there));
+            boolean ok = carried.isEmpty() || (there.isEmpty() ? mayPlace(index, carried) : ItemStack.isSameItemSameTags(carried, there));
             int upgrade = upgradeAt(index);
             // a switched-off upgrade sits in a red slot
             boolean off = upgrade >= 0 && rack != null && !there.isEmpty() && !rack.enabled(upgrade);
@@ -1448,7 +1448,7 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         int a = argb >>> 24, r = argb >> 16 & 0xFF, g = argb >> 8 & 0xFF, b = argb & 0xFF;
         Vec3[] corners = {c.subtract(u).subtract(v), c.add(u).subtract(v), c.add(u).add(v), c.subtract(u).add(v)};
         for (Vec3 p : corners) {
-            vc.addVertex(pose.last(), (float) p.x, (float) p.y, (float) p.z).setColor(r, g, b, a);
+            vc.vertex(pose.last().pose(), (float) p.x, (float) p.y, (float) p.z).color(r, g, b, a).endVertex();
         }
     }
 

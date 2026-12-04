@@ -1,13 +1,19 @@
 package com.cinematicchests;
 
 import com.mojang.logging.LogUtils;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.fml.loading.FMLEnvironment;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.simple.SimpleChannel;
 import org.slf4j.Logger;
 
 @Mod(CinematicChests.MODID)
@@ -15,12 +21,24 @@ public final class CinematicChests {
     public static final String MODID = "cinematicchests";
     public static final Logger LOGGER = LogUtils.getLogger();
 
-    public CinematicChests(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.CLIENT, ChestConfig.SPEC);
-        // loaded at once, so the block list is known in common setup, on both sides alike
-        container.registerConfig(ModConfig.Type.STARTUP, StartupConfig.SPEC);
+    private static final String PROTOCOL = "1";
+    /** The scene's own messages to the server: a filter slot set from the scene. */
+    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(new ResourceLocation(MODID, "main"),
+            () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
+
+    public CinematicChests() {
+        IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
+        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, ChestConfig.SPEC);
+        // loaded before common setup, so the block list is known there, on both sides alike
+        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, StartupConfig.SPEC, MODID + "-startup.toml");
+        // a filter slot set from the scene (it holds a pattern, not an item, so it is not an ordinary slot click)
+        CHANNEL.messageBuilder(SetFilterSlotPayload.class, 0, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(SetFilterSlotPayload::encode)
+                .decoder(SetFilterSlotPayload::decode)
+                .consumerMainThread(SetFilterSlotPayload::handle)
+                .add();
         // Both sides must know the stations: the server starts the session, the client plays the scene.
-        modBus.addListener(FMLCommonSetupEvent.class, event -> {
+        modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
             StorageBlocks.registerStations();
             if (!FMLEnvironment.production) {
                 // dev only: load the patched host classes now, so a mixin that no longer fits fails at startup, not in play
@@ -29,20 +47,18 @@ public final class CinematicChests {
                     loadForMixinCheck("dev.dyslexic.cinematic.client.Scene");
                     loadForMixinCheck("dev.dyslexic.cinematic.api.client.AddonScenes");
                     loadForMixinCheck("dev.dyslexic.cinematic.client.SceneScreen");
+                    loadForMixinCheck("dev.dyslexic.cinematic.client.Reach");
                     // fully linked, not just loaded: proves the scene runs without any optional mod (-Pbare) installed
                     try {
                         Class.forName("com.cinematicchests.client.StorageScene", true, CinematicChests.class.getClassLoader());
                         LOGGER.info("[Cinematic Chests] scene class linked fine (Sophisticated Core present: {})",
-                                net.neoforged.fml.ModList.get().isLoaded("sophisticatedcore"));
+                                ModList.get().isLoaded("sophisticatedcore"));
                     } catch (Throwable t) {
                         throw new IllegalStateException("[Cinematic Chests] the scene class needs a mod that is not installed", t);
                     }
                 }
             }
-        });
-        // a filter slot set from the scene (it holds a pattern, not an item, so it is not an ordinary slot click)
-        modBus.addListener(net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent.class, event -> event.registrar("1")
-                .playToServer(SetFilterSlotPayload.TYPE, SetFilterSlotPayload.STREAM_CODEC, SetFilterSlotPayload::handle));
+        }));
         if (FMLEnvironment.dist == Dist.CLIENT) {
             com.cinematicchests.client.ChestsClient.init(modBus);
         }

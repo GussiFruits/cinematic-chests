@@ -1,10 +1,12 @@
 name: Release
 
-# Pushing a tag like v0.1.1 builds the jar, makes a GitHub release with it, and (once the CURSEFORGE_TOKEN secret is set)
-# uploads it to CurseForge as a beta. The tag must match mod_version in gradle.properties.
+# The Forge 1.20.1 branch. Pushing a tag like forge-1.20.1-v0.1.1 (made on this branch) builds the jar, makes a GitHub release
+# with it, and (when the CURSEFORGE_TOKEN secret is set) uploads it to CurseForge as a beta, beside the NeoForge 1.21.1 files.
+# The tag must match mod_version in gradle.properties. (main's release workflow handles v* tags; GitHub runs the workflow file of
+# the tagged commit, so each branch releases only itself.)
 on:
   push:
-    tags: ["v*"]
+    tags: ["forge-1.20.1-v*"]
 
 permissions:
   contents: write
@@ -20,7 +22,7 @@ jobs:
       - name: Check the tag matches the mod version
         run: |
           version=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+          if [ "forge-1.20.1-v$version" != "$GITHUB_REF_NAME" ]; then
             echo "Tag $GITHUB_REF_NAME does not match mod_version=$version in gradle.properties"; exit 1
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
@@ -28,16 +30,16 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 17
 
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Download Cinematic Interactions
         run: |
           mkdir -p libs
-          curl -fsSL -A "cinematicchests-ci" -o libs/cinematic-interactions-neoforge-1.21.1-0.18.30.jar \
-            "https://www.curseforge.com/api/v1/mods/1743441/files/9345403/download"
-          echo "4a6bb18685bb8adbd2ee08a242b08088dbd5d9ddf0bf1c3d140269107ba4d7c5  libs/cinematic-interactions-neoforge-1.21.1-0.18.30.jar" | sha256sum -c -
+          curl -fsSL -A "cinematicchests-ci" -o libs/cinematic-interactions-forge-1.20.1-0.18.30.jar \
+            "https://www.curseforge.com/api/v1/mods/1743441/files/9345399/download"
+          echo "450633a9df4f5735ca484beb7168343e3919e182a08fd915fc13e2edb24b0443  libs/cinematic-interactions-forge-1.20.1-0.18.30.jar" | sha256sum -c -
 
       - name: Build
         run: ./gradlew build -Pbare --no-configuration-cache
@@ -45,8 +47,8 @@ jobs:
       - name: GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          name: Cinematic Chests ${{ env.VERSION }} (NeoForge 1.21.1)
-          files: build/libs/cinematicchests-${{ env.VERSION }}.jar
+          name: Cinematic Chests ${{ env.VERSION }} (Forge 1.20.1)
+          files: build/libs/cinematicchests-forge-1.20.1-${{ env.VERSION }}.jar
           prerelease: true
           generate_release_notes: true
 
@@ -56,13 +58,13 @@ jobs:
         with:
           curseforge-id: 1832434
           curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
-          files: build/libs/cinematicchests-${{ env.VERSION }}.jar
-          name: Cinematic Chests ${{ env.VERSION }} (NeoForge 1.21.1)
-          version: ${{ env.VERSION }}
+          files: build/libs/cinematicchests-forge-1.20.1-${{ env.VERSION }}.jar
+          name: Cinematic Chests ${{ env.VERSION }} (Forge 1.20.1)
+          version: ${{ env.VERSION }}+forge-1.20.1
           version-type: beta
-          loaders: neoforge
-          game-versions: 1.21.1
-          java: 21
+          loaders: forge
+          game-versions: 1.20.1
+          java: 17
           dependencies: |
             cinematic-interactions(required){curseforge:1743441}
             sophisticated-storage(optional)

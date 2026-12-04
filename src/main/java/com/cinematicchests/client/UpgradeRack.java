@@ -6,7 +6,7 @@ import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
-import net.neoforged.fml.ModList;
+import net.minecraftforge.fml.ModList;
 
 /**
  * Upgrade slots a storage menu keeps apart from its ordinary slots (Sophisticated Storage's): they are still clicked like any

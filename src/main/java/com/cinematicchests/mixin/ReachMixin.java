@@ -22,14 +22,14 @@ public abstract class ReachMixin {
     private static BlockPos cinematicchests$looked;
 
     @Redirect(method = {"planHere", "planBeside"},
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;", remap = true))
     private static BlockState cinematicchests$note(Level level, BlockPos pos) {
         cinematicchests$looked = pos;
         return level.getBlockState(pos);
     }
 
     @Redirect(method = {"planHere", "planBeside"},
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/Block;getName()Lnet/minecraft/network/chat/MutableComponent;"))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/Block;getName()Lnet/minecraft/network/chat/MutableComponent;", remap = true))
     private static MutableComponent cinematicchests$name(Block block) {
         return StorageNames.of(block, cinematicchests$looked);
     }

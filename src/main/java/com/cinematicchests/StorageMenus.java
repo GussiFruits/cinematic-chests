@@ -37,7 +37,7 @@ public final class StorageMenus {
         Level level = player.level();
         BlockState state = level.getBlockState(pos);
         Vec3 at = Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.5));
-        state.useWithoutItem(level, player, new BlockHitResult(at, face, pos, false));
+        state.use(level, player, net.minecraft.world.InteractionHand.MAIN_HAND, new BlockHitResult(at, face, pos, false));
     }
 
     /** The horizontal face of the block that looks at the player. */
@@ -105,11 +105,6 @@ public final class StorageMenus {
                 PiglinAi.angerNearbyPiglins(player, true);
             }
             return menu;
-        }
-
-        @Override
-        public boolean shouldTriggerClientSideContainerClosingOnOpen() {
-            return inner.shouldTriggerClientSideContainerClosingOnOpen();
         }
     }
 }

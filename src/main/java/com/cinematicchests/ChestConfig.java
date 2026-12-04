@@ -1,25 +1,25 @@
 package com.cinematicchests;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 /** Client settings: which storage blocks play a scene, and what the scene shows. */
 public final class ChestConfig {
     private ChestConfig() {}
 
-    private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
+    private static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
 
     static {
         BUILDER.comment("Which storage blocks open as a cinematic scene. Off: the block keeps its normal window.").push("scenes");
     }
 
-    public static final ModConfigSpec.BooleanValue CHESTS = BUILDER.comment("Chests and trapped chests, single and double")
+    public static final ForgeConfigSpec.BooleanValue CHESTS = BUILDER.comment("Chests and trapped chests, single and double")
             .define("chests", true);
-    public static final ModConfigSpec.BooleanValue ENDER_CHESTS = BUILDER.define("enderChests", true);
-    public static final ModConfigSpec.BooleanValue BARRELS = BUILDER.comment("Barrels facing up or sideways (facing down always uses the window)")
+    public static final ForgeConfigSpec.BooleanValue ENDER_CHESTS = BUILDER.define("enderChests", true);
+    public static final ForgeConfigSpec.BooleanValue BARRELS = BUILDER.comment("Barrels facing up or sideways (facing down always uses the window)")
             .define("barrels", true);
-    public static final ModConfigSpec.BooleanValue SHULKER_BOXES = BUILDER.comment("Shulker boxes facing up (other directions always use the window)")
+    public static final ForgeConfigSpec.BooleanValue SHULKER_BOXES = BUILDER.comment("Shulker boxes facing up (other directions always use the window)")
             .define("shulkerBoxes", true);
-    public static final ModConfigSpec.BooleanValue MODDED = BUILDER
+    public static final ForgeConfigSpec.BooleanValue MODDED = BUILDER
             .comment("Storage blocks from other mods (which ones is set in cinematicchests-startup.toml)")
             .define("moddedContainers", true);
 
@@ -27,16 +27,16 @@ public final class ChestConfig {
         BUILDER.pop().push("display");
     }
 
-    public static final ModConfigSpec.BooleanValue SHOW_COUNTS = BUILDER.comment("Show stack sizes next to the items")
+    public static final ForgeConfigSpec.BooleanValue SHOW_COUNTS = BUILDER.comment("Show stack sizes next to the items")
             .define("showCounts", true);
-    public static final ModConfigSpec.BooleanValue SHOW_GRID = BUILDER.comment("Faintly mark every slot, so empty ones can be found")
+    public static final ForgeConfigSpec.BooleanValue SHOW_GRID = BUILDER.comment("Faintly mark every slot, so empty ones can be found")
             .define("showGrid", true);
 
     static {
         BUILDER.pop();
     }
 
-    public static final ModConfigSpec SPEC = BUILDER.build();
+    public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     public static boolean enabled(StorageBlocks.Entry entry) {
         if (!SPEC.isLoaded()) return true;
