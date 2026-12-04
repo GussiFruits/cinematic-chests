@@ -22,6 +22,8 @@ final class ItemFit {
 
     /** A block model, as an item frame shows it: one block across, at half scale. */
     private static final float BLOCK_REACH = 0.5f;
+    /** A flat (2D) item: its sprite is one block across, at full scale; it's drawn at its own, smaller size. */
+    private static final float FLAT_REACH = 1f;
     /** Models a little over a block (a few pixels of overhang) are left alone. */
     private static final float TOLERANCE = 1.1f;
     /** Floats per vertex in a baked quad: position (3), colour, uv (2), light, normal. */
@@ -68,7 +70,8 @@ final class ItemFit {
             float extent = Math.max(maxX - minX, Math.max(maxY - minY, maxZ - minZ));
             Vector3f scale = model.getTransforms().getTransform(ItemDisplayContext.FIXED).scale;
             float reach = extent * Math.max(scale.x(), Math.max(scale.y(), scale.z()));
-            return reach > BLOCK_REACH * TOLERANCE ? BLOCK_REACH / reach : 1f;
+            float usual = model.isGui3d() ? BLOCK_REACH : FLAT_REACH;
+            return reach > usual * TOLERANCE ? usual / reach : 1f;
         } catch (RuntimeException e) {
             // a model that can't be read this way: drawn as it always was
             return 1f;
