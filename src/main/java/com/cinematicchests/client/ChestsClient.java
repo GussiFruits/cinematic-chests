@@ -12,6 +12,7 @@ public final class ChestsClient {
 
     public static void init(IEventBus modBus) {
         modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(ChestsClient::registerScenes));
+        modBus.addListener(Sorting::registerKey);
     }
 
     private static void registerScenes() {

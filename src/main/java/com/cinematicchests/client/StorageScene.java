@@ -145,6 +145,12 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
     /** The rack's slots, as menu indices, in rack order. */
     private List<Integer> rackSlots = List.of();
     private int rackCount = -1;
+    /** The storage's own buttons at the end of the rack (sorting), the grid they sit in, and which one is under the cursor. */
+    private List<UpgradeRack.Control> rackButtons = List.of();
+    @Nullable
+    private Grid rackGrid;
+    private int rackButtonCount;
+    private int hoveredRackButton = -1;
     @Nullable
     private Component lastRackError;
     /** The open upgrade's own slots (its crafting grid, its filter), laid out over the block; null while none is open. */
@@ -387,19 +393,25 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
             out.add(grid(one, cols, rows, own, col, row, 0, rows));
         }
         List<Integer> hung = new ArrayList<>(upgrades);
+        rackGrid = null;
+        rackButtonCount = 0;
         if (upgrades > 0) {
-            // the upgrades in one row, each a slot of its own
+            // the upgrades in one row, each a slot of its own; the storage's own buttons (sorting) after them, a gap between
+            rackButtonCount = rack.rackControls().size();
+            int rackCols = upgrades + (rackButtonCount > 0 ? rackButtonCount + 1 : 0);
             Surface at = rackSurface();
-            double cell = Math.min(at.width() / upgrades, 0.1);
+            double cell = Math.min(at.width() / rackCols, 0.1);
             Map<Integer, int[]> cells = new HashMap<>();
-            int[] lookup = new int[upgrades];
+            int[] lookup = new int[rackCols];
+            Arrays.fill(lookup, -1);
             for (int i = 0; i < upgrades; i++) {
                 int index = rack.menuSlot(i);
                 hung.add(index);
                 cells.put(index, new int[]{i, 0});
                 lookup[i] = index;
             }
-            out.add(new Grid(at, upgrades, 1, cell, cell, cells, lookup));
+            rackGrid = new Grid(at, rackCols, 1, cell, cell, cells, lookup);
+            out.add(rackGrid);
         }
         rackSlots = hung;
         grids = out;
@@ -452,6 +464,7 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
 
     private void updatePanelNow() {
         M menu = menu();
+        rackButtons = rack == null || menu == null || rackGrid == null ? List.of() : rack.rackControls();
         int open = rack == null || menu == null ? -1 : rack.open();
         choices = open >= 0 && rack != null ? rack.choices(open) : List.of();
         controls = open >= 0 && rack != null ? rack.controls(open) : List.of();
@@ -914,6 +927,19 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
                 }
             }
         }
+        if (rackGrid != null && !rackButtons.isEmpty()) {
+            Vec3 hit = Picking.cursorOnPlane(rackGrid.at().center(), rackGrid.normal());
+            double half = rackGrid.cellU() * 0.45;
+            for (int k = 0; hit != null && k < rackButtons.size(); k++) {
+                Vec3 at = rackButtonPoint(k);
+                Vec3 rel = hit.subtract(at);
+                if (Math.abs(rel.dot(rackGrid.u())) <= half && Math.abs(rel.dot(rackGrid.v())) <= half) {
+                    hoveredRackButton = k;
+                    aim = at;
+                    return;
+                }
+            }
+        }
         List<Grid> under = new ArrayList<>(grids.size() + 1);
         if (panel != null) under.add(panel);
         under.addAll(grids);
@@ -937,6 +963,12 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         hoveredControl = -1;
         hoveredLine = -1;
         hoveredSlotControl = -1;
+        hoveredRackButton = -1;
+    }
+
+    /** Where the storage's own button {@code k} sits: after the upgrades in the rack's row, one slot's gap between. */
+    private Vec3 rackButtonPoint(int k) {
+        return rackGrid.point(rackGrid.cols() - rackButtonCount + k, 0);
     }
 
     @Override
@@ -969,6 +1001,7 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
     /** The surface of the slot under the cursor (the main one when none is). */
     private Surface hoveredSurface() {
         if ((hoveredChoice >= 0 || hoveredControl >= 0 || hoveredLine >= 0 || hoveredSlotControl >= 0) && panel != null) return panel.at();
+        if (hoveredRackButton >= 0 && rackGrid != null) return rackGrid.at();
         Grid grid = hovered >= 0 ? gridFor(hovered) : null;
         return grid != null ? grid.at() : surfaces.get(0);
     }
@@ -978,6 +1011,11 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
     /** Left click takes or puts down the whole stack, right click half or one, shift-click sends it to the other side. */
     @Override
     protected void act(int button, boolean shift) {
+        if (hoveredRackButton >= 0 && hoveredRackButton < rackButtons.size() && rack != null) {
+            rack.pressRack(rackButtons.get(hoveredRackButton).id());
+            sound(SoundEvents.UI_BUTTON_CLICK.value(), 0.35f, 1.1f);
+            return;
+        }
         if (hoveredSlotControl >= 0 && hoveredSlotControl < slotControls.size() && rack != null && panelFor >= 0) {
             rack.press(panelFor, slotControls.get(hoveredSlotControl).control().id());
             sound(SoundEvents.UI_BUTTON_CLICK.value(), 0.35f, 1.2f);
@@ -1060,9 +1098,51 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         sound(carrying && !shift ? SoundEvents.BUNDLE_INSERT : SoundEvents.BUNDLE_REMOVE_ONE, 0.35f, 1.05f + (float) Math.random() * 0.15f);
     }
 
-    /** The drop key over a slot throws one item from it (with Ctrl, the stack), as over a slot in the window. */
+    /**
+     * Whether this storage can be sorted from its scene: by its own mod (Sophisticated Storage), or else by Inventory Sorter;
+     * either way only when there is a sort key.
+     */
+    private boolean canSort() {
+        if (menu() == null || Sorting.key() == null) return false;
+        return rack != null && rack.canSort() || !slots.isEmpty() && Sorting.inventorySorterReady();
+    }
+
+    /** Sorts the storage, as the sort key does over it in the window. */
+    private boolean sortStorage() {
+        M menu = menu();
+        if (menu == null) return false;
+        boolean sorted = false;
+        if (rack != null && rack.canSort()) {
+            rack.sort();
+            sorted = true;
+        } else if (!slots.isEmpty()) {
+            // Inventory Sorter sorts the container the given slot belongs to: the one under the cursor, else the storage's first
+            int at = slots.contains(hovered) ? hovered : slots.get(0);
+            sorted = Sorting.inventorySorterSort(menu.getSlot(at));
+        }
+        if (sorted) {
+            sound(SoundEvents.BUNDLE_DROP_CONTENTS, 0.35f, 1.2f);
+        }
+        return sorted;
+    }
+
+    /**
+     * A mouse button other than left and right, pressed in the scene (the scene's screen hands only those two to {@link #act}):
+     * the sort key, when it is bound to one. Left and right click always stay take and put.
+     */
+    public boolean extraButton(int button) {
+        if (button <= 1 || moving() || !Sorting.isSortButton(button) || !canSort()) {
+            return false;
+        }
+        return sortStorage();
+    }
+
+    /** The sort key sorts; the drop key over a slot throws one item from it (with Ctrl, the stack), as over a slot in the window. */
     @Override
     public boolean keyPressed(int key) {
+        if (Sorting.isSortKey(key) && canSort()) {
+            return sortStorage();
+        }
         Minecraft mc = Minecraft.getInstance();
         M menu = menu();
         if (hovered < 0 || menu == null || mc.gameMode == null || mc.player == null || key != mc.options.keyDrop.getKey().getValue()
@@ -1255,6 +1335,19 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
             graphics.drawString(font, control.glyph(), -font.width(control.glyph()) / 2, -font.lineHeight / 2 + 1, glyphColor, true);
             graphics.pose().popPose();
         }
+        for (int k = 0; rackGrid != null && k < rackButtons.size(); k++) {
+            UpgradeRack.Control control = rackButtons.get(k);
+            Vec3 middle = rackButtonPoint(k).add(rackGrid.normal().scale(0.01));
+            double[] at = Picking.toGui(middle);
+            double[] edge = Picking.toGui(middle.add(rackGrid.u().scale(rackGrid.cellU() * 0.45)));
+            if (at == null || edge == null) continue;
+            float scale = (float) Math.max(0.5, Math.min(1.4, (edge[0] - at[0]) * 2 / 14.0));
+            graphics.pose().pushPose();
+            graphics.pose().translate(at[0], at[1], 200);
+            graphics.pose().scale(scale, scale, 1);
+            graphics.drawString(font, control.glyph(), -font.width(control.glyph()) / 2, -font.lineHeight / 2 + 1, color, true);
+            graphics.pose().popPose();
+        }
         for (int index : ChestConfig.showCounts() ? allSlots() : List.<Integer>of()) {
             ItemStack stack = slot(index);
             Grid grid = gridFor(index);
@@ -1333,7 +1426,22 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
             quad(quads, pose, at.add(u).subtract(un.scale(0.5)).add(lift), un.scale(0.5), v, frame);
             quad(quads, pose, at.subtract(u).add(un.scale(0.5)).add(lift), un.scale(0.5), v, frame);
         }
+        drawRackButtons(quads, pose, camera);
         drawPanelExtras(quads, pose, camera);
+    }
+
+    /** The storage's own buttons at the end of the rack, drawn like an upgrade's buttons. */
+    private void drawRackButtons(VertexConsumer quads, PoseStack pose, Vec3 camera) {
+        if (rackGrid == null) return;
+        double ch = rackGrid.cellU() * 0.42;
+        Vec3 u = rackGrid.u().scale(ch), v = rackGrid.v().scale(ch);
+        Vec3 edge = rackGrid.normal().scale(0.0005);
+        for (int k = 0; k < rackButtons.size(); k++) {
+            Vec3 at = rackButtonPoint(k).add(rackGrid.normal().scale(0.001)).subtract(camera);
+            quad(quads, pose, at, u, v, k == hoveredRackButton ? 0xFF8A7048 : 0xFF2E241A);
+            quad(quads, pose, at.add(v.scale(0.92)).add(edge), u, v.scale(0.08), 0xFF9C8460);
+            quad(quads, pose, at.subtract(v.scale(0.92)).add(edge), u, v.scale(0.08), 0xFF9C8460);
+        }
     }
 
     /** The open upgrade's gauges (a furnace's arrow and flame) and its choices' frames, the chosen one lit. */
@@ -1458,6 +1566,13 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
     @Nullable
     @Override
     public List<Component> tooltip(ItemStack carried) {
+        if (hoveredRackButton >= 0 && hoveredRackButton < rackButtons.size()) {
+            UpgradeRack.Control button = rackButtons.get(hoveredRackButton);
+            Component how = "sort".equals(button.id())
+                    ? Sorting.keyName() == null ? null : Component.translatable("cinematicchests.sort.key", Sorting.keyName())
+                    : Component.translatable("cinematicchests.sort.cycle");
+            return how == null ? List.of(button.name()) : List.of(button.name(), how.copy().withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
         if (hoveredControl >= 0 && hoveredControl < controls.size()) {
             return List.of(controls.get(hoveredControl).name());
         }
@@ -1506,6 +1621,7 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
 
     @Override
     public Component hint() {
-        return Component.translatable("cinematicchests.hint");
+        Component key = canSort() ? Sorting.keyName() : null;
+        return key == null ? Component.translatable("cinematicchests.hint") : Component.translatable("cinematicchests.hint.sort", key);
     }
 }
