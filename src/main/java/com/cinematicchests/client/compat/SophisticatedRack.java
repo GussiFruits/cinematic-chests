@@ -12,6 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.p3pp3rf1y.sophisticatedcore.common.gui.SortBy;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.StorageContainerMenuBase;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.UpgradeContainerBase;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.UpgradeSlotChangeResult;
@@ -598,6 +599,42 @@ public final class SophisticatedRack implements UpgradeRack {
     @Override
     public List<Control> controls(int i) {
         return options(i).stream().map(Option::control).toList();
+    }
+
+    @Override
+    public boolean canSort() {
+        return true;
+    }
+
+    @Override
+    public void sort() {
+        menu.sort();
+    }
+
+    /** The window's two sort buttons: sort now, and what to sort by (each click moves on to the next order). */
+    @Override
+    public List<Control> rackControls() {
+        SortBy by = menu.getSortBy();
+        String glyph = switch (by) {
+            case NAME -> "Az";
+            case MOD -> "@";
+            case COUNT -> "#";
+            case TAGS -> "T";
+            // an order added in a later version: its first letter
+            default -> by.getSerializedName().substring(0, 1).toUpperCase(java.util.Locale.ROOT);
+        };
+        Component order = Component.translatableWithFallback("cinematicchests.sort.by." + by.getSerializedName(), by.getSerializedName());
+        return List.of(new Control("sort", "⇅", false, Component.translatable("cinematicchests.sort.button")),
+                new Control("sort_by", glyph, false, Component.translatable("cinematicchests.sort.by", order)));
+    }
+
+    @Override
+    public void pressRack(String id) {
+        switch (id) {
+            case "sort" -> menu.sort();
+            case "sort_by" -> menu.setSortBy(menu.getSortBy().next());
+            default -> {}
+        }
     }
 
     @Override
