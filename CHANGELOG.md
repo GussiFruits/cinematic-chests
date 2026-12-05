@@ -2,6 +2,11 @@
 
 Each release's notes are taken from its section here (`## <version>`) for the GitHub release and the CurseForge file.
 
+## 0.1.2
+
+- **Items with oversized models fit their slot.** Some mods' items (Macaw's Furniture, for one) have models much bigger than a
+  block, and covered the slots around theirs. They're now shrunk to fit; every other item keeps its size.
+
 ## 0.1.1
 
 - **First Forge 1.20.1 release.** It matches the NeoForge 1.21.1 version 0.1.1: chests, trapped chests, ender chests, barrels and

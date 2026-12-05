@@ -92,6 +92,8 @@ dependencies {
         modRuntimeOnly "maven.modrinth:sophisticated-storage:${sophisticated_storage_version}"
         modRuntimeOnly "maven.modrinth:sophisticated-core:${sophisticated_core_version}"
         modRuntimeOnly "maven.modrinth:sophisticated-backpacks:${sophisticated_backpacks_version}"
+        // Macaw's Furniture: item models bigger than a block (tables, chairs), for checking items still fit their slots
+        modRuntimeOnly "maven.modrinth:macaws-furniture:${macaws_furniture_version}"
     }
 }
 
