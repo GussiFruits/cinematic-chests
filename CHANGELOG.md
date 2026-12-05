@@ -2,6 +2,11 @@
 
 Each release's notes are taken from its section here (`## <version>`) for the GitHub release and the CurseForge file.
 
+## 0.1.2
+
+- **Items with oversized models fit their slot.** Some mods' items (Macaw's Furniture, for one) have models much bigger than a
+  block, and covered the slots around theirs. They're now shrunk to fit; every other item keeps its size.
+
 ## 0.1.1
 
 - **Storage with something on top now opens as a scene.** A chest or barrel with a block on it (a chest stacked on a chest, say)
