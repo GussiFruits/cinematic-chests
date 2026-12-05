@@ -1145,7 +1145,7 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
             for (int k = 0; k < choices.size(); k++) {
                 ItemStack stack = choices.get(k);
                 boolean block = ItemPlacer.isBlock(stack);
-                float size = (float) (choicePitch() * (block ? 0.6 : 0.85) * (k == hoveredChoice ? 1.15 : 1));
+                float size = (float) (choicePitch() * (block ? 0.6 : 0.85) * (k == hoveredChoice ? 1.15 : 1)) * ItemFit.of(stack);
                 ItemPlacer.drawOriented(pose, buffers, cam, stack, choicePoint(k).add(panel.normal().scale(block ? size / 2 : 0.006)),
                         ItemPlacer.lying(ItemPlacer.awayYaw(side), 90), size, light);
             }
@@ -1171,7 +1171,8 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
                 case FACE -> cell.subtract(grid.normal().scale(0.06 * (1 - k)));
                 case FLOAT -> Anim.lerp(inside, cell, k);
             };
-            float grow = k * (index == hover ? 1.15f : 1f);
+            // a model bigger than a block (some mods' furniture) is shrunk to fit its slot like any other item
+            float grow = k * (index == hover ? 1.15f : 1f) * ItemFit.of(stack);
             double side2 = half(grid) * 2;
             boolean block = ItemPlacer.isBlock(stack);
             if (grid.at().lying()) {

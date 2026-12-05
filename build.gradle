@@ -85,6 +85,8 @@ dependencies {
         localRuntime "maven.modrinth:sophisticated-core:${sophisticated_core_version}"
         localRuntime "maven.modrinth:sophisticated-backpacks:${sophisticated_backpacks_version}"
         localRuntime files("libs/dev/backpackcinematic-1.3.1.jar")
+        // Macaw's Furniture: item models bigger than a block (tables, chairs), for checking items still fit their slots
+        localRuntime "maven.modrinth:macaws-furniture:${macaws_furniture_version}"
     }
 }
 
