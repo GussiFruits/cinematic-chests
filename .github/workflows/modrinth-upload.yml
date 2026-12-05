@@ -1,0 +1,60 @@
+name: Upload a release to Modrinth
+
+# Run by hand (Actions → "Upload a release to Modrinth" → Run workflow) to put a release that is already on GitHub onto
+# Modrinth: the jar and the release notes are taken from that GitHub release, so nothing is rebuilt. Used for the releases
+# made before the release workflows uploaded to Modrinth themselves. Tags: v<version> (NeoForge 1.21.1) or
+# forge-1.20.1-v<version> (Forge 1.20.1).
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, e.g. v0.1.2 or forge-1.20.1-v0.1.2"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          case "$TAG" in
+            forge-1.20.1-v*)
+              version="${TAG#forge-1.20.1-v}"
+              {
+                echo "VERSION=$version"; echo "MR_VERSION=$version+forge-1.20.1"; echo "TARGET=Forge 1.20.1"
+                echo "LOADER=forge"; echo "GAME=1.20.1"; echo "JAVA=17"
+                echo "JAR=cinematicchests-forge-1.20.1-$version.jar"
+              } >> "$GITHUB_ENV" ;;
+            v*)
+              version="${TAG#v}"
+              {
+                echo "VERSION=$version"; echo "MR_VERSION=$version"; echo "TARGET=NeoForge 1.21.1"
+                echo "LOADER=neoforge"; echo "GAME=1.21.1"; echo "JAVA=21"
+                echo "JAR=cinematicchests-$version.jar"
+              } >> "$GITHUB_ENV" ;;
+            *) echo "Not a release tag: $TAG"; exit 1 ;;
+          esac
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dist
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > release-notes.md
+          ls dist; cat release-notes.md
+
+      - uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          modrinth-id: Dx49mDYK
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          files: dist/${{ env.JAR }}
+          name: Cinematic Chests ${{ env.VERSION }} (${{ env.TARGET }})
+          version: ${{ env.MR_VERSION }}
+          version-type: beta
+          changelog-file: release-notes.md
+          loaders: ${{ env.LOADER }}
+          game-versions: ${{ env.GAME }}
+          java: ${{ env.JAVA }}
+          dependencies: |
+            sophisticated-storage(optional){modrinth:sophisticated-storage}
