@@ -1,8 +1,8 @@
 name: Release
 
-# Pushing a tag like v0.1.1 builds the jar, makes a GitHub release with it, and (once the CURSEFORGE_TOKEN secret is set)
-# uploads it to CurseForge as a beta. The tag must match mod_version in gradle.properties, and CHANGELOG.md must have a
-# '## <version>' section: it becomes the release notes on both.
+# Pushing a tag like v0.1.1 builds the jar, makes a GitHub release with it, and uploads it as a beta to CurseForge and Modrinth
+# (each only once its CURSEFORGE_TOKEN / MODRINTH_TOKEN secret is set). The tag must match mod_version in gradle.properties,
+# and CHANGELOG.md must have a '## <version>' section: it becomes the release notes everywhere.
 on:
   push:
     tags: ["v*"]
@@ -15,6 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -76,3 +77,22 @@ jobs:
           dependencies: |
             cinematic-interactions(required){curseforge:1743441}
             sophisticated-storage(optional)
+
+      # Cinematic Interactions isn't on Modrinth, so it can't be listed as a dependency there: the project's description says
+      # it's required and links it on CurseForge.
+      - name: Upload to Modrinth
+        if: env.MODRINTH_TOKEN != ''
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          modrinth-id: Dx49mDYK
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          files: build/libs/cinematicchests-${{ env.VERSION }}.jar
+          name: Cinematic Chests ${{ env.VERSION }} (NeoForge 1.21.1)
+          version: ${{ env.VERSION }}
+          version-type: beta
+          changelog-file: release-notes.md
+          loaders: neoforge
+          game-versions: 1.21.1
+          java: 21
+          dependencies: |
+            sophisticated-storage(optional){modrinth:sophisticated-storage}
