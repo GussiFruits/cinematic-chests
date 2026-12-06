@@ -77,6 +77,7 @@ jobs:
           dependencies: |
             cinematic-interactions(required){curseforge:1743441}
             sophisticated-storage(optional)
+            inventory-sorter(optional){curseforge:240633}
 
       # Cinematic Interactions isn't on Modrinth, so it can't be listed as a dependency there: the project's description says
       # it's required and links it on CurseForge.
