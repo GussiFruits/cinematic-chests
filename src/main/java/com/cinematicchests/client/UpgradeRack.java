@@ -145,6 +145,22 @@ public interface UpgradeRack {
     /** Chooses one of {@link #choices} (the mod tells the server). */
     default void choose(int i, int choice) {}
 
+    /** Whether the mod sorts this storage itself (as its window's sort button does). */
+    default boolean canSort() {
+        return false;
+    }
+
+    /** Sorts the storage the mod's own way (the mod tells the server). */
+    default void sort() {}
+
+    /** The storage's own buttons, shown at the end of the rack (sort, and what to sort by); empty for none. */
+    default List<Control> rackControls() {
+        return List.of();
+    }
+
+    /** Presses one of {@link #rackControls}. */
+    default void pressRack(String id) {}
+
     /** The upgrade whose controls are open, as in the window's open tab; -1 for none. */
     int open();
 

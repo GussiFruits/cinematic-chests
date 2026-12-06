@@ -72,6 +72,11 @@ repositories {
         forRepository { maven { url = "https://api.modrinth.com/maven" } }
         filter { includeGroup "maven.modrinth" }
     }
+    // CurseForge files through Curse Maven, for dev-time test mods that are only on CurseForge.
+    exclusiveContent {
+        forRepository { maven { url = "https://cursemaven.com" } }
+        filter { includeGroup "curse.maven" }
+    }
 }
 
 dependencies {
@@ -94,6 +99,8 @@ dependencies {
         modRuntimeOnly "maven.modrinth:sophisticated-backpacks:${sophisticated_backpacks_version}"
         // Macaw's Furniture: item models bigger than a block (tables, chairs), for checking items still fit their slots
         modRuntimeOnly "maven.modrinth:macaws-furniture:${macaws_furniture_version}"
+        // Inventory Sorter (cpw, CurseForge only): its Sort key sorts storage from the scenes too
+        modRuntimeOnly "curse.maven:inventory-sorter-240633:${inventory_sorter_file}"
     }
 }
 
