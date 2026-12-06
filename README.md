@@ -8,7 +8,7 @@ An add-on for [Cinematic Interactions](https://www.curseforge.com/minecraft/mc-m
 
 Put the jar on **both client and server** next to Cinematic Interactions **0.18.x** (0.18.30 or newer) and NeoForge 21.1.200 or newer, for Minecraft 1.21.1.
 
-Nothing else is required. Support for other mods turns on only when they are installed. Sophisticated Storage is an optional dependency: version 1.5.39 or newer of Sophisticated Core.
+Nothing else is required. Support for other mods turns on only when they are installed. Sophisticated Storage is an optional dependency: version 1.5.39 or newer of Sophisticated Core. Inventory Sorter (cpw's) is optional too: with it, other storage can be sorted from its scene.
 
 If a later Sophisticated version changes something the upgrade support relies on, that support switches itself off with one warning in the log. Storage scenes keep working.
 
@@ -69,6 +69,8 @@ When Sophisticated Core is installed, a block's upgrade slots hang as a row:
 | Shift-click | Take it out |
 | Right-click | Switch it on or off |
 
+Sophisticated's two sort buttons sit at the end of the row: sort now, and what to sort by (Name, Mod, Count or Tags).
+
 Switched-off upgrades sit in a red slot. When Sophisticated refuses a change, its own reason shows above the hotbar.
 
 Everything goes through Sophisticated's own menu, the same way its window does.
@@ -106,6 +108,7 @@ The Sophisticated-specific code (`client/compat/`) is only loaded when the mod i
 | Right-click | Take half, or put down one |
 | Shift-click | Move a stack to the other side |
 | Q over a slot | Drop one item; Ctrl+Q drops the stack |
+| Sort key (middle mouse by default) | Sort the storage: Sophisticated Storage its own way, other storage through Inventory Sorter when it's installed. It's Inventory Sorter's *Sort* binding when that mod is installed, otherwise this add-on's own *Sort storage* binding. |
 | Shift-click in the inventory drawer | Move a stack into the chest |
 | Sneak + right-click with an empty hand | Open the normal window |
 | Esc | Step back |
@@ -136,7 +139,7 @@ All other add-ons still go through the normal check. Six more mixins handle the 
 | `DefinitionMixin` | Modded stations accept any menu class except your own inventory. |
 | `AddonScenesMixin` | Applies the config switches. |
 | `SceneMixin` | Stops the other half of a double chest being offered as a separate station. |
-| `SceneScreenMixin` | Names storage in the "move over" label by its pick-block item, so templated names like Sophisticated's read properly. |
+| `SceneScreenMixin` | Names storage in the "move over" label by its pick-block item, so templated names like Sophisticated's read properly. Passes mouse buttons other than left and right (which the screen drops) to the storage scene, for a sort key bound to one. |
 | `ParticleEngineMixin` | Holds back the jukebox upgrade's notes during a storage scene; a vanilla class, matched by name, with no other mod needed. |
 
 These mixins target Cinematic Interactions internals, which are not a stable API, so check them when updating the host mod. In a dev run, the targets are loaded at startup, so a mixin that no longer fits fails right away.
@@ -148,6 +151,6 @@ These mixins target Cinematic Interactions internals, which are not a stable API
 ./gradlew runClient  # dev client with Cinematic Interactions from libs/
 ```
 
-Dev runs also load Woodworks, Sophisticated Storage, and Sophisticated Backpacks with its own Cinematic Interactions add-on (`libs/dev/`) to test modded containers. That add-on patches the same base-mod code as this one. Their scenes are set up in `run/config/cinematicchests-startup.toml`.
+Dev runs also load Woodworks, Sophisticated Storage, and Sophisticated Backpacks with its own Cinematic Interactions add-on (`libs/dev/`), Macaw's Furniture, and Inventory Sorter to test modded containers. That add-on patches the same base-mod code as this one. Their scenes are set up in `run/config/cinematicchests-startup.toml`.
 
 `libs/` holds the official Cinematic Interactions 0.18.30 jar from CurseForge (file 9345403). The mod isn't on any Maven repository.

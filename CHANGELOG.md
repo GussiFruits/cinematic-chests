@@ -2,6 +2,17 @@
 
 Each release's notes are taken from its section here (`## <version>`) for the GitHub release and the CurseForge file.
 
+## 0.1.3
+
+- **Sort storage from its scene.** Press the sort key (middle mouse by default) anywhere in a storage scene:
+  - Sophisticated Storage is sorted its own way, in the order it's set to, leaving its "no sort" slots alone;
+  - other storage is sorted by Inventory Sorter (cpw's), when that's installed.
+- The sort key is Inventory Sorter's own *Sort* binding when it's installed, so rebinding it in Controls changes it in the
+  scenes too. Without it, Cinematic Chests adds its own *Sort storage* binding (Controls, Inventory section).
+- **Sophisticated Storage's sort buttons** now sit at the end of the upgrade row: sort now, and what to sort by (Name, Mod,
+  Count or Tags; each click moves to the next).
+- The hint line shows the sort key on storage that can be sorted.
+
 ## 0.1.2
 
 - **Items with oversized models fit their slot.** Some mods' items (Macaw's Furniture, for one) have models much bigger than a
