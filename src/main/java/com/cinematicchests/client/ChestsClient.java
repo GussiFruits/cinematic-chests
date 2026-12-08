@@ -13,6 +13,7 @@ public final class ChestsClient {
     public static void init(IEventBus modBus) {
         modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(ChestsClient::registerScenes));
         modBus.addListener(Sorting::registerKey);
+        modBus.addListener(Search::registerKey);
     }
 
     private static void registerScenes() {
@@ -20,15 +21,16 @@ public final class ChestsClient {
             if (AddonStations.byId(entry.sceneId()) == null) {
                 continue;
             }
-            AddonScenes.register(entry.sceneId(), (pos, state, player, side) -> create(pos, side, state, entry));
+            AddonScenes.register(entry.sceneId(), (pos, state, player, side) -> create(pos, side, state, entry, player));
         }
     }
 
     private static <M extends net.minecraft.world.inventory.AbstractContainerMenu> StorageScene<M> create(
             net.minecraft.core.BlockPos pos, net.minecraft.core.Direction side, net.minecraft.world.level.block.state.BlockState state,
-            StorageBlocks.Entry entry) {
+            StorageBlocks.Entry entry, net.minecraft.world.entity.player.Player player) {
         @SuppressWarnings("unchecked")
         Class<M> menuClass = (Class<M>) entry.menuClass();
-        return new StorageScene<>(pos, side, state, entry.shape(), menuClass);
+        // a chest above the head is worked from its front, as one with something on top
+        return new StorageScene<>(pos, side, state, entry.shape(), menuClass, StorageScene.tooHighForTop(pos, player.getY()));
     }
 }
