@@ -13,6 +13,7 @@ public final class ChestsClient {
     public static void init(IEventBus modBus) {
         modBus.addListener(FMLClientSetupEvent.class, event -> registerScenes());
         modBus.addListener(Sorting::registerKey);
+        modBus.addListener(Search::registerKey);
     }
 
     private static void registerScenes() {

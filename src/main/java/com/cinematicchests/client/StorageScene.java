@@ -10,6 +10,7 @@ import dev.dyslexic.cinematic.client.CameraRig;
 import dev.dyslexic.cinematic.client.ItemPlacer;
 import dev.dyslexic.cinematic.client.Picking;
 import dev.dyslexic.cinematic.client.Scene;
+import dev.dyslexic.cinematic.client.SceneScreen;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -25,6 +26,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
@@ -183,6 +185,12 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
     private static final int CHOICES_PER_ROW = 10;
 
     private int hovered = -1;
+    /** What is searched for (dimming the rest), "" for nothing; while the search line is open, what it holds. */
+    private String search = "";
+    private boolean searchOpen;
+    /** Which slots match the search, worked out again each tick or when the search changes (Quark's matching reads tooltips). */
+    private final Map<Integer, Boolean> matchCache = new HashMap<>();
+    private String matchQuery = "";
     /** Scene clock when the menu (and so the contents) first arrived; -1 before. */
     private double shownAt = -1;
     /** What the block held when the player stepped away: it settles back in as the scene closes. */
@@ -745,6 +753,23 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         return flat();
     }
 
+    /** How high over the feet a storage worked from its front may be: the top of a stack three blocks high, as players build them. */
+    private static final double FRONT_REACH_UP = 2.65;
+
+    /**
+     * Storage worked from its front (cabinets, drawers, a roofed chest) is reached up to the top of a three-high stack, as the
+     * window is; work on top keeps the game's usual limit, as nobody looks into a chest over their head.
+     */
+    @Override
+    public boolean workable(Vec3 feet) {
+        if (workOnTop() || super.workable(feet)) {
+            return super.workable(feet);
+        }
+        Vec3 work = workPoint();
+        double up = work.y - feet.y;
+        return up >= -0.6 && up <= FRONT_REACH_UP && Math.hypot(work.x - feet.x, work.z - feet.z) <= 1.5;
+    }
+
     /**
      * Inside a chest the work is hidden by the chest's own lid until it opens: the points that must be in view are kept within
      * the block that was used, which the reach check lets through.
@@ -1099,12 +1124,12 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
     }
 
     /**
-     * Whether this storage can be sorted from its scene: by its own mod (Sophisticated Storage), or else by Inventory Sorter;
-     * either way only when there is a sort key.
+     * Whether this storage can be sorted from its scene: by its own mod (Sophisticated Storage), or else by Inventory Sorter or
+     * Quark; either way only when there is a sort key.
      */
     private boolean canSort() {
         if (menu() == null || Sorting.key() == null) return false;
-        return rack != null && rack.canSort() || !slots.isEmpty() && Sorting.inventorySorterReady();
+        return rack != null && rack.canSort() || !slots.isEmpty() && Sorting.modSorterReady();
     }
 
     /** Sorts the storage, as the sort key does over it in the window. */
@@ -1116,9 +1141,10 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
             rack.sort();
             sorted = true;
         } else if (!slots.isEmpty()) {
-            // Inventory Sorter sorts the container the given slot belongs to: the one under the cursor, else the storage's first
+            // Inventory Sorter sorts the container the given slot belongs to (the one under the cursor, else the storage's first);
+            // Quark sorts the open container
             int at = slots.contains(hovered) ? hovered : slots.get(0);
-            sorted = Sorting.inventorySorterSort(menu.getSlot(at));
+            sorted = Sorting.modSort(menu.getSlot(at));
         }
         if (sorted) {
             sound(SoundEvents.BUNDLE_DROP_CONTENTS, 0.35f, 1.2f);
@@ -1140,6 +1166,10 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
     /** The sort key sorts; the drop key over a slot throws one item from it (with Ctrl, the stack), as over a slot in the window. */
     @Override
     public boolean keyPressed(int key) {
+        if (Search.isSearchKey(key) && menu() != null && !slots.isEmpty()) {
+            openSearch();
+            return true;
+        }
         if (Sorting.isSortKey(key) && canSort()) {
             return sortStorage();
         }
@@ -1151,6 +1181,50 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         }
         mc.gameMode.handleInventoryMouseClick(menu.containerId, hovered, Screen.hasControlDown() ? 1 : 0, ClickType.THROW, mc.player);
         return true;
+    }
+
+    /**
+     * Opens the scene's text line for a search, holding the current one: what is typed dims the rest at once; Enter keeps the
+     * search after the line closes, Esc clears it.
+     */
+    private void openSearch() {
+        SceneScreen.edit(search, 50, text -> {
+            search = text.trim();
+            searchOpen = false;
+            Search.closed();
+        });
+        searchOpen = SceneScreen.editing() != null;
+        if (searchOpen) {
+            Search.opened();
+        }
+    }
+
+    /** What is searched for right now ("" for nothing): the open line's text as it is typed, else the kept search. */
+    private String query() {
+        if (searchOpen) {
+            String typing = SceneScreen.editing();
+            if (typing != null) {
+                return typing.trim();
+            }
+            // closed without Enter: Esc, or the scene ending
+            searchOpen = false;
+            Search.closed();
+            search = "";
+        }
+        return search;
+    }
+
+    /** Whether the item in slot {@code index} is searched for (always with no search, and for slots not of the storage). */
+    private boolean matches(int index) {
+        String query = query();
+        if (query.isEmpty() || !slots.contains(index)) {
+            return true;
+        }
+        if (!query.equals(matchQuery)) {
+            matchQuery = query;
+            matchCache.clear();
+        }
+        return matchCache.computeIfAbsent(index, i -> Search.matches(slot(i), query));
     }
 
     /** A line over the hotbar, as the game shows short notices. */
@@ -1166,6 +1240,8 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
             notice(error.copy().withStyle(net.minecraft.ChatFormatting.RED));
         }
         lastRackError = error;
+        matchCache.clear();
+        Search.frame();
     }
 
     private void sound(SoundEvent sound, float volume, float pitch) {
@@ -1177,6 +1253,9 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
 
     @Override
     public void onEnd() {
+        Search.closed();
+        searchOpen = false;
+        search = "";
         layout();
         Map<Integer, ItemStack> left = new LinkedHashMap<>();
         if (menu() != null) {
@@ -1202,7 +1281,7 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
             // the lid closes over them: they sink back in and are gone
             float stay = (float) (1 - Anim.smoother(Anim.window(Scene.time / Scene.OUTRO_LENGTH, 0.0, 0.45)));
             if (stay > 0.01f) {
-                drawItems(pose, buffers, camera, leaving, stay, -1, light);
+                drawItems(pose, buffers, camera, leaving, stay, -1, light, false);
             }
             return;
         }
@@ -1219,7 +1298,7 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         for (int index : allSlots()) {
             items.put(index, slot(index));
         }
-        drawItems(pose, buffers, camera, items, appear, hovered, light);
+        drawItems(pose, buffers, camera, items, appear, hovered, light, true);
         if (panel != null && !choices.isEmpty()) {
             Vec3 cam = camera.getPosition();
             for (int k = 0; k < choices.size(); k++) {
@@ -1234,7 +1313,7 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
 
     /** The contents in their slots; {@code k} 0..1 how far they have come out (the scene opening or closing). */
     private void drawItems(PoseStack pose, MultiBufferSource buffers, Camera camera, Map<Integer, ItemStack> items, float k, int hover,
-            int light) {
+            int sceneLight, boolean searched) {
         Vec3 cam = camera.getPosition();
         Vec3 inside = base.add(0, 0.5, 0);
         for (Map.Entry<Integer, ItemStack> entry : items.entrySet()) {
@@ -1251,8 +1330,11 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
                 case FACE -> cell.subtract(grid.normal().scale(0.06 * (1 - k)));
                 case FLOAT -> Anim.lerp(inside, cell, k);
             };
+            // what a search leaves out is drawn smaller and in the dark, as the window dims those slots
+            boolean dim = searched && !matches(index);
+            int light = dim ? LightTexture.pack(0, 0) : sceneLight;
             // a model bigger than a block (some mods' furniture) is shrunk to fit its slot like any other item
-            float grow = k * (index == hover ? 1.15f : 1f) * ItemFit.of(stack);
+            float grow = k * (index == hover ? 1.15f : 1f) * (dim ? 0.7f : 1f) * ItemFit.of(stack);
             double side2 = half(grid) * 2;
             boolean block = ItemPlacer.isBlock(stack);
             if (grid.at().lying()) {
@@ -1364,11 +1446,39 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
             // a window slot is 16 px across with a 9 px number: keep that proportion, within reason
             float scale = (float) Math.max(0.5, Math.min(1.0, (corner[0] - left[0]) / 16.0));
             String text = String.valueOf(stack.getCount());
+            int shade = matches(index) ? color : (int) ((color >>> 24) * 0.4f) << 24 | 0x707070;
             graphics.pose().pushPose();
             graphics.pose().translate(corner[0], corner[1], 200);
             graphics.pose().scale(scale, scale, 1);
-            graphics.drawString(font, text, -font.width(text), -font.lineHeight + 1, color, true);
+            graphics.drawString(font, text, -font.width(text), -font.lineHeight + 1, shade, true);
             graphics.pose().popPose();
+        }
+        drawSearch(graphics, font, alpha);
+    }
+
+    /**
+     * How many of the storage's slots hold what is searched for: beside the search line while it is open, else with the search
+     * itself in its place, so a search that stays is never forgotten.
+     */
+    private void drawSearch(GuiGraphics graphics, Font font, float alpha) {
+        String query = query();
+        if (query.isEmpty()) {
+            return;
+        }
+        int found = 0;
+        for (int index : slots) {
+            if (!slot(index).isEmpty() && matches(index)) found++;
+        }
+        int width = graphics.guiWidth(), y = graphics.guiHeight() - 52;
+        int a = (int) Math.round(Anim.clamp01(alpha) * 255) << 24;
+        Component count = Component.translatable("cinematicchests.search.found", found);
+        int rgb = found == 0 ? 0xFF8080 : 0xFFE07A;
+        if (SceneScreen.editing() != null) {
+            // the line is 170 wide, centred, with an 8 px margin
+            graphics.drawString(font, count, (width + 170) / 2 + 14, y + 2, a | rgb, true);
+        } else {
+            Component line = Component.translatable("cinematicchests.search.kept", query, count, Search.keyName() == null ? "" : Search.keyName());
+            graphics.drawString(font, line, (width - font.width(line)) / 2, y + 2, a | rgb, true);
         }
     }
 
@@ -1621,7 +1731,11 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
 
     @Override
     public Component hint() {
-        Component key = canSort() ? Sorting.keyName() : null;
-        return key == null ? Component.translatable("cinematicchests.hint") : Component.translatable("cinematicchests.hint.sort", key);
+        Component sort = canSort() ? Sorting.keyName() : null;
+        Component find = slots.isEmpty() ? null : Search.keyName();
+        if (sort != null && find != null) return Component.translatable("cinematicchests.hint.sort_search", sort, find);
+        if (sort != null) return Component.translatable("cinematicchests.hint.sort", sort);
+        if (find != null) return Component.translatable("cinematicchests.hint.search", find);
+        return Component.translatable("cinematicchests.hint");
     }
 }
