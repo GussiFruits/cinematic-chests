@@ -224,7 +224,9 @@ public final class StorageBlocks {
      */
     static final Map<String, List<String>> BUILT_IN = Map.of(
             "sophisticatedstorage", List.of("sophisticatedstorage:*chest=chest", "sophisticatedstorage:*barrel=barrel",
-                    "sophisticatedstorage:*shulker_box=shulker"));
+                    "sophisticatedstorage:*shulker_box=shulker"),
+            // Farmer's Delight's cabinets: a door on the front, items standing on it
+            "farmersdelight", List.of("farmersdelight:*_cabinet=front"));
 
     /** For the startup config's comments. */
     static final List<String> EXAMPLE_EXTRA = List.of("sophisticatedstorage:*chest=chest", "sophisticatedstorage:*barrel=barrel", "somemod:crate=front");

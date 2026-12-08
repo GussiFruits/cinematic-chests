@@ -19,7 +19,7 @@ import org.lwjgl.glfw.GLFW;
 /**
  * Sorting a storage from its scene. The key is Inventory Sorter's own "Sort" binding when that mod is installed (so it is
  * rebound in one place, and works the same in the window and the scene); otherwise this add-on's own, middle mouse by default,
- * listed with the inventory keys. Inventory Sorter is reached by name only, so it is never needed to run or build.
+ * listed under Cinematic Chests. Inventory Sorter is reached by name only, so it is never needed to run or build.
  */
 public final class Sorting {
     private Sorting() {}
@@ -48,7 +48,7 @@ public final class Sorting {
             return;
         }
         own = new KeyMapping("key.cinematicchests.sort", KeyConflictContext.GUI, InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_MIDDLE,
-                "key.categories.inventory");
+                "key.categories.cinematicchests");
         event.register(own);
     }
 
@@ -153,5 +153,77 @@ public final class Sorting {
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
             CinematicChests.LOGGER.warn("[Cinematic Chests] this Inventory Sorter version can't be used from storage scenes", e);
         }
+    }
+
+    // ---- Quark -----------------------------------------------------------------------------------------
+
+    private static final String QUARK = "quark";
+    @Nullable
+    private static java.lang.reflect.Constructor<?> quarkMessage;
+    @Nullable
+    private static java.lang.reflect.Field quarkChests;
+    private static boolean lookedForQuark;
+
+    /** Whether Quark is installed with its container sorting switched on (its "sort" button in chest windows). */
+    static boolean quarkReady() {
+        findQuark();
+        if (quarkMessage == null) {
+            return false;
+        }
+        try {
+            return quarkChests == null || quarkChests.getBoolean(null);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** Asks Quark to sort the open container, as its sort button in a chest window does. */
+    static boolean quarkSort() {
+        if (!quarkReady()) {
+            return false;
+        }
+        try {
+            PacketDistributor.sendToServer((CustomPacketPayload) quarkMessage.newInstance(false));
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            CinematicChests.LOGGER.warn("[Cinematic Chests] could not ask Quark to sort", e);
+            return false;
+        }
+    }
+
+    private static void findQuark() {
+        if (lookedForQuark) {
+            return;
+        }
+        lookedForQuark = true;
+        if (!ModList.get().isLoaded(QUARK)) {
+            return;
+        }
+        try {
+            Class<?> message = Class.forName("org.violetmoon.quark.base.network.message.SortInventoryMessage");
+            if (CustomPacketPayload.class.isAssignableFrom(message)) {
+                quarkMessage = message.getConstructor(boolean.class);
+            }
+            try {
+                quarkChests = Class.forName("org.violetmoon.quark.content.management.module.InventorySortingModule").getField("enableChests");
+            } catch (ReflectiveOperationException e) {
+                // an older or newer layout: sort whenever the message is there; Quark itself still checks its module
+                quarkChests = null;
+            }
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+            CinematicChests.LOGGER.warn("[Cinematic Chests] this Quark version can't sort from storage scenes", e);
+        }
+    }
+
+    // ---- either --------------------------------------------------------------------------------------
+
+    /** Whether another mod can sort a storage container: Inventory Sorter, else Quark. */
+    static boolean modSorterReady() {
+        return inventorySorterReady() || quarkReady();
+    }
+
+    /** Sorts the container {@code slot} belongs to with Inventory Sorter, else Quark (which sorts the open container). */
+    static boolean modSort(Slot slot) {
+        return inventorySorterReady() ? inventorySorterSort(slot) : quarkSort();
     }
 }
