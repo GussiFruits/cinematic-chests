@@ -196,13 +196,29 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
     /** What the block held when the player stepped away: it settles back in as the scene closes. */
     private Map<Integer, ItemStack> leaving = Map.of();
 
+    /** Work on top higher than this over the feet can't be looked into (the base mod's own limit for work on top). */
+    private static final double TOP_REACH_UP = 1.42;
+
+    /**
+     * Whether storage worked on top (a chest, a barrel facing up) at {@code pos} is too high to look into from {@code feet}: it
+     * is worked from its front instead, as when something stands on it.
+     */
+    public static boolean tooHighForTop(BlockPos pos, double feet) {
+        return pos.getY() + BOX_ITEM_Y - feet > TOP_REACH_UP;
+    }
+
     public StorageScene(BlockPos pos, Direction side, BlockState state, Storage shape, Class<M> menuType) {
+        this(pos, side, state, shape, menuType, false);
+    }
+
+    /** {@code high}: worked on top, it would be too high to look into (see {@link #tooHighForTop}). */
+    public StorageScene(BlockPos pos, Direction side, BlockState state, Storage shape, Class<M> menuType, boolean high) {
         super(pos, side, menuType, 0);
         this.shape = shape;
         Vec3 up = new Vec3(0, 1, 0);
         boolean facingUp = !state.hasProperty(BlockStateProperties.FACING) || state.getValue(BlockStateProperties.FACING) == Direction.UP;
         partner = shape == Storage.CHEST ? doubleChestPartner(pos, state) : null;
-        boolean overhead = roofedAt(pos) || partner != null && roofedAt(partner);
+        boolean overhead = high || roofedAt(pos) || partner != null && roofedAt(partner);
         Style natural = switch (shape) {
             case CHEST, ENDER_CHEST -> Style.BOX;
             case BARREL -> facingUp ? Style.TOP : Style.FACE;
@@ -753,6 +769,16 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         return flat();
     }
 
+    /**
+     * Storage above the eyes (the top of a three-high stack) is looked at level, from in front of it: the base mod otherwise keeps
+     * the camera near the eyes (as its beacon doesn't), which would look up at it from below with the arms stretched up to it.
+     */
+    @Override
+    public boolean freeCamera() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        return player != null && workPoint().y - player.getEyeY() > 0.3;
+    }
+
     /** How high over the feet a storage worked from its front may be: the top of a stack three blocks high, as players build them. */
     private static final double FRONT_REACH_UP = 2.65;
 
@@ -797,13 +823,16 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         return style == Style.FACE || style == Style.FLOAT;
     }
 
+    /** How far in front of a face of its own the camera stands. */
+    private static final double STACK_BACK = 1.2;
+
     @Override
     public double leanFov() {
         // a chest's slots are small: lean in closer than for a block-sized surface
         if (style == Style.BOX) return partner != null ? 58 : 48;
         // a double chest's front is wide: a wider view, as the camera can't go further back than the player stands
         if (chestFrontStyle() && partner != null) return 60;
-        return 56;
+        return style == Style.FACE && !chestFrontStyle() ? 62 : 56;
     }
 
     @Override
@@ -814,10 +843,13 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
     @Override
     public List<Vec3> approach(LocalPlayer player) {
         // the camera stays near the player (the base mod tethers it), so for a double chest's front the player stands further back
-        double out = chestFrontStyle() && partner != null ? 1.1 : 0.9;
+        double out = chestFrontStyle() && partner != null ? 1.1 : style == Style.FACE && !chestFrontStyle() ? 1.25 : 0.9;
         Vec3 stand = new Vec3(base.x + side.getStepX() * out, player.getY(), base.z + side.getStepZ() * out);
-        boolean walk = Math.hypot(stand.x - player.getX(), stand.z - player.getZ()) > 0.06;
-        return walk ? List.of(stand) : List.of();
+        double off = Math.hypot(stand.x - player.getX(), stand.z - player.getZ());
+        // close by and able to work it from where they stand (moving over to the storage above or below, most often): no step.
+        // A step makes the base mod start the camera over from the player's own eyes, a flicker when moving over between scenes
+        boolean near = off <= 0.75 && workable(player.position()) && inFront(player.position());
+        return off > 0.06 && !near ? List.of(stand) : List.of();
     }
 
     @Override
@@ -834,7 +866,9 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
             }
             case FACE -> {
                 // a chest's front is wider than a barrel's face (a double chest's twice as wide): further back to take it all in
-                double back = !chestFrontStyle() ? 0.8 : partner == null ? 0.9 : 1.05;
+                // a face of its own (a cabinet, a barrel on its side) far enough back that a strip of the blocks above and below it is
+                // in view too: stacked storage is moved over to by pointing at it
+                double back = !chestFrontStyle() ? STACK_BACK : partner == null ? 0.9 : 1.05;
                 eye = work.add(side().scale(back)).add(0, 0.12, 0);
                 // aimed a little above the middle, so the slots sit a little low on screen, clear of the drawer
                 look = work.add(0, 0.05, 0);

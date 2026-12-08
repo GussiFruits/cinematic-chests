@@ -8,7 +8,7 @@ An add-on for [Cinematic Interactions](https://www.curseforge.com/minecraft/mc-m
 
 Put the jar on **both client and server** next to Cinematic Interactions **0.18.x** (0.18.30 or newer) and NeoForge 21.1.200 or newer, for Minecraft 1.21.1.
 
-Nothing else is required. Support for other mods turns on only when they are installed. Sophisticated Storage is an optional dependency: version 1.5.39 or newer of Sophisticated Core. Inventory Sorter (cpw's) is optional too: with it, other storage can be sorted from its scene.
+Nothing else is required. Support for other mods turns on only when they are installed. Sophisticated Storage is an optional dependency: version 1.5.39 or newer of Sophisticated Core. Inventory Sorter (cpw's) and Quark are optional too: with either, other storage can be sorted from its scene, and with Quark the scene search matches the way its chest search does.
 
 If a later Sophisticated version changes something the upgrade support relies on, that support switches itself off with one warning in the log. Storage scenes keep working.
 
@@ -26,8 +26,8 @@ If a later Sophisticated version changes something the upgrade support relies on
 
 Slots are laid out the way the block's own window lays them out, read from the menu's slot positions. A modded 12×9 chest looks like its window, not like a vanilla chest.
 
-- **Detected automatically:** blocks from any mod that extend vanilla's chest, ender chest, barrel or shulker box. They get the matching layout. For example, Woodworks' wooden chests are detected.
-- **Built in:** Sophisticated Storage's chests, barrels and shulker boxes, in every tier, get scenes automatically whenever it's installed. Turn this off with `builtInSupport = false` in `config/cinematicchests-startup.toml`.
+- **Detected automatically:** blocks from any mod that extend vanilla's chest, ender chest, barrel or shulker box. They get the matching layout. For example, Woodworks' wooden chests, Quark's variant chests and Lootr's loot containers are detected.
+- **Built in:** Sophisticated Storage's chests, barrels and shulker boxes, in every tier, and Farmer's Delight's cabinets get scenes automatically whenever those mods are installed. Turn this off with `builtInSupport = false` in `config/cinematicchests-startup.toml`.
 - **Added by name:** list any other block in `config/cinematicchests-startup.toml`:
 
   ```toml
@@ -108,7 +108,8 @@ The Sophisticated-specific code (`client/compat/`) is only loaded when the mod i
 | Right-click | Take half, or put down one |
 | Shift-click | Move a stack to the other side |
 | Q over a slot | Drop one item; Ctrl+Q drops the stack |
-| Sort key (middle mouse by default) | Sort the storage: Sophisticated Storage its own way, other storage through Inventory Sorter when it's installed. It's Inventory Sorter's *Sort* binding when that mod is installed, otherwise this add-on's own *Sort storage* binding. |
+| Sort key (middle mouse by default) | Sort the storage: Sophisticated Storage its own way, other storage through Inventory Sorter, or Quark, when installed. It's Inventory Sorter's *Sort* binding when that mod is installed, otherwise this add-on's own *Sort storage* binding. |
+| Search key (F by default) | Search the storage: type, and what doesn't match dims. Enter keeps the search, Esc clears it. `#tag` searches tags, `$text` tooltips, `@mod` a mod's items; with Quark installed, plain text matches as its chest search does. |
 | Shift-click in the inventory drawer | Move a stack into the chest |
 | Sneak + right-click with an empty hand | Open the normal window |
 | Esc | Step back |
@@ -139,7 +140,7 @@ All other add-ons still go through the normal check. Six more mixins handle the 
 | `DefinitionMixin` | Modded stations accept any menu class except your own inventory. |
 | `AddonScenesMixin` | Applies the config switches. |
 | `SceneMixin` | Stops the other half of a double chest being offered as a separate station. |
-| `SceneScreenMixin` | Names storage in the "move over" label by its pick-block item, so templated names like Sophisticated's read properly. Passes mouse buttons other than left and right (which the screen drops) to the storage scene, for a sort key bound to one. |
+| `SceneScreenMixin` | Names storage in the "move over" label by its pick-block item, so templated names like Sophisticated's read properly. Passes mouse buttons other than left and right (which the screen drops) to the storage scene, for a sort key bound to one. Labels the scene's text line "Search" when it's open for a search, and keeps the search key's own letter out of it. |
 | `ParticleEngineMixin` | Holds back the jukebox upgrade's notes during a storage scene; a vanilla class, matched by name, with no other mod needed. |
 
 These mixins target Cinematic Interactions internals, which are not a stable API, so check them when updating the host mod. In a dev run, the targets are loaded at startup, so a mixin that no longer fits fails right away.
@@ -151,6 +152,6 @@ These mixins target Cinematic Interactions internals, which are not a stable API
 ./gradlew runClient  # dev client with Cinematic Interactions from libs/
 ```
 
-Dev runs also load Woodworks, Sophisticated Storage, and Sophisticated Backpacks with its own Cinematic Interactions add-on (`libs/dev/`), Macaw's Furniture, and Inventory Sorter to test modded containers. That add-on patches the same base-mod code as this one. Their scenes are set up in `run/config/cinematicchests-startup.toml`.
+Dev runs also load Woodworks, Sophisticated Storage, and Sophisticated Backpacks with its own Cinematic Interactions add-on (`libs/dev/`), Macaw's Furniture, Inventory Sorter, Lootr, Quark and Farmer's Delight to test modded containers. `-PnoInventorySorter` leaves Inventory Sorter out, to test sorting through Quark. That add-on patches the same base-mod code as this one. Their scenes are set up in `run/config/cinematicchests-startup.toml`.
 
 `libs/` holds the official Cinematic Interactions 0.18.30 jar from CurseForge (file 9345403). The mod isn't on any Maven repository.
