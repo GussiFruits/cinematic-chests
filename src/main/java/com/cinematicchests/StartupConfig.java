@@ -23,7 +23,7 @@ public final class StartupConfig {
 
     public static final ForgeConfigSpec.BooleanValue BUILT_IN = BUILDER
             .comment("Give a scene to the storage of mods known to work with this add-on, when they are installed:",
-                    "Sophisticated Storage's chests, barrels and shulker boxes (all tiers)")
+                    "Sophisticated Storage's chests, barrels and shulker boxes (all tiers); Farmer's Delight's cabinets")
             .define("builtInSupport", true);
 
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> EXTRA = BUILDER
