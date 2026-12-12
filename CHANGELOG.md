@@ -2,6 +2,11 @@
 
 Each release's notes are taken from its section here (`## <version>`) for the GitHub release and the CurseForge file.
 
+## 0.1.5
+
+- **Graveyard coffins and sarcophagi are built in.** Work them from either long side: the lid slides off and the items lie
+  inside, laid out along both halves as in a double chest. Either end opens the whole coffin.
+
 ## 0.1.4
 
 - **Search storage from its scene.** Press the search key (F by default) and type: what doesn't match dims, and a count shows

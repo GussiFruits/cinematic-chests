@@ -226,7 +226,9 @@ public final class StorageBlocks {
             "sophisticatedstorage", List.of("sophisticatedstorage:*chest=chest", "sophisticatedstorage:*barrel=barrel",
                     "sophisticatedstorage:*shulker_box=shulker"),
             // Farmer's Delight's cabinets: a door on the front, items standing on it
-            "farmersdelight", List.of("farmersdelight:*_cabinet=front"));
+            "farmersdelight", List.of("farmersdelight:*_cabinet=front"),
+            // Graveyard's coffins and its stone sarcophagus: two blocks long, the lid slides off, items lie inside
+            "graveyard", List.of("graveyard:*_coffin=coffin", "graveyard:sarcophagus=coffin"));
 
     /** For the startup config's comments. */
     static final List<String> EXAMPLE_EXTRA = List.of("sophisticatedstorage:*chest=chest", "sophisticatedstorage:*barrel=barrel", "somemod:crate=front");

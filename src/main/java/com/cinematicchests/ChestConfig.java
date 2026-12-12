@@ -46,7 +46,7 @@ public final class ChestConfig {
             case ENDER_CHEST -> ENDER_CHESTS.get();
             case BARREL -> BARRELS.get();
             case SHULKER_BOX -> SHULKER_BOXES.get();
-            case FRONT -> true;
+            case FRONT, COFFIN -> true;
         };
     }
 

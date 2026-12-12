@@ -71,6 +71,8 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
      * base is drawn as one solid box, so anything lower is hidden inside it.
      */
     private static final double BOX_ITEM_Y = 10 / 16.0 + 0.004;
+    /** Height of a coffin's floor: the top of its solid base (11 px). */
+    private static final double COFFIN_ITEM_Y = 11 / 16.0 + 0.004;
     /** Degrees a lying item is tipped up towards the player. */
     private static final float FLAT_TILT = 20f;
     /**
@@ -217,10 +219,10 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         this.shape = shape;
         Vec3 up = new Vec3(0, 1, 0);
         boolean facingUp = !state.hasProperty(BlockStateProperties.FACING) || state.getValue(BlockStateProperties.FACING) == Direction.UP;
-        partner = shape == Storage.CHEST ? doubleChestPartner(pos, state) : null;
+        partner = shape == Storage.CHEST ? doubleChestPartner(pos, state) : shape == Storage.COFFIN ? coffinPartner(pos, state) : null;
         boolean overhead = high || roofedAt(pos) || partner != null && roofedAt(partner);
         Style natural = switch (shape) {
-            case CHEST, ENDER_CHEST -> Style.BOX;
+            case CHEST, ENDER_CHEST, COFFIN -> Style.BOX;
             case BARREL -> facingUp ? Style.TOP : Style.FACE;
             case SHULKER_BOX -> Style.FLOAT;
             case FRONT -> Style.FACE;
@@ -232,7 +234,7 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
             if (partner == null) {
                 surfaces.add(chestFront(pos, null, 0.72));
             } else {
-                boolean thisFirst = ChestBlock.getBlockType(state) == DoubleBlockCombiner.BlockType.FIRST;
+                boolean thisFirst = firstHalf(state);
                 BlockPos first = thisFirst ? pos : partner, second = thisFirst ? partner : pos;
                 surfaces.add(chestFront(first, second, 0.82));
                 surfaces.add(chestFront(second, first, 0.82));
@@ -243,7 +245,7 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
                     surfaces.add(boxSurface(pos, null, 0.72));
                 } else {
                     // the RIGHT-type half is the combined container's first: its slots lie in it, the rest in the other
-                    boolean thisFirst = ChestBlock.getBlockType(state) == DoubleBlockCombiner.BlockType.FIRST;
+                    boolean thisFirst = firstHalf(state);
                     BlockPos first = thisFirst ? pos : partner, second = thisFirst ? partner : pos;
                     surfaces.add(boxSurface(first, second, 0.82));
                     surfaces.add(boxSurface(second, first, 0.82));
@@ -286,11 +288,11 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
 
     /** A chest (a block entity, drawn after the scene) worked from its front: its slot squares must be solid. */
     private boolean chestFrontStyle() {
-        return roofed && (shape == Storage.CHEST || shape == Storage.ENDER_CHEST);
+        return roofed && (shape == Storage.CHEST || shape == Storage.ENDER_CHEST || shape == Storage.COFFIN);
     }
 
     private Surface boxSurface(BlockPos block, @Nullable BlockPos toward, double width) {
-        Vec3 center = Vec3.atBottomCenterOf(block).add(0, BOX_ITEM_Y, 0);
+        Vec3 center = Vec3.atBottomCenterOf(block).add(0, shape == Storage.COFFIN ? COFFIN_ITEM_Y : BOX_ITEM_Y, 0);
         if (toward != null) {
             // a double chest has no wall at the seam: each half's room is shifted a pixel towards it
             center = center.add(Vec3.atLowerCornerOf(toward.subtract(block)).scale(1 / 16.0));
@@ -317,7 +319,46 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         return joined ? other.immutable() : null;
     }
 
-    /** The other half of the double chest worked here, or null. */
+    /**
+     * Whether the block used holds the first half of the window (its top rows). A double chest's first half is its RIGHT-type
+     * one; a coffin's is the one on the player's left, so its window reads left to right along it as a double chest's does.
+     */
+    private boolean firstHalf(BlockState state) {
+        if (shape == Storage.COFFIN) {
+            return partner == null || Vec3.atLowerCornerOf(partner.subtract(pos)).dot(right()) > 0;
+        }
+        return ChestBlock.getBlockType(state) == DoubleBlockCombiner.BlockType.FIRST;
+    }
+
+    /** A coffin's other half: the block of the same kind next to it along its length, its other part. */
+    @Nullable
+    private static BlockPos coffinPartner(BlockPos pos, BlockState state) {
+        Level level = Minecraft.getInstance().level;
+        Direction facing = Storage.facing(state);
+        if (level == null || facing == null) {
+            return null;
+        }
+        for (Direction toward : List.of(facing, facing.getOpposite())) {
+            BlockPos other = pos.relative(toward);
+            BlockState there = level.getBlockState(other);
+            if (there.is(state.getBlock()) && Storage.facing(there) == facing && !samePart(state, there)) {
+                return other.immutable();
+            }
+        }
+        return null;
+    }
+
+    /** Whether two blocks are the same part (head or foot), read by the property's name as the mod's own property is. */
+    private static boolean samePart(BlockState a, BlockState b) {
+        for (var property : a.getProperties()) {
+            if ("part".equals(property.getName())) {
+                return b.hasProperty(property) && a.getValue(property).equals(b.getValue(property));
+            }
+        }
+        return false;
+    }
+
+    /** The other half of the double chest (or coffin) worked here, or null. */
     @Nullable
     public BlockPos partner() {
         return partner;
