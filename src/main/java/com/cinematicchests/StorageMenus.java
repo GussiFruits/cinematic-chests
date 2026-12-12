@@ -36,14 +36,22 @@ public final class StorageMenus {
     public static void useBlock(ServerPlayer player, BlockPos pos, Direction face) {
         Level level = player.level();
         BlockState state = level.getBlockState(pos);
+        //? if >=1.21.11 {
+        /*Vec3 at = Vec3.atCenterOf(pos).add(face.getUnitVec3().scale(0.5));
+        *///?} else {
         Vec3 at = Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.5));
+        //?}
         state.useWithoutItem(level, player, new BlockHitResult(at, face, pos, false));
     }
 
     /** The horizontal face of the block that looks at the player. */
     public static Direction faceToward(ServerPlayer player, BlockPos pos) {
         Vec3 off = player.position().subtract(Vec3.atCenterOf(pos));
+        //? if >=1.21.11 {
+        /*return Direction.getApproximateNearest(off.x, 0, off.z);
+        *///?} else {
         return Direction.getNearest(off.x, 0, off.z);
+        //?}
     }
 
     /** A vanilla block's menu, or null when vanilla would not open it now (a cat on the chest, no room for a lid). */
@@ -102,7 +110,13 @@ public final class StorageMenus {
             AbstractContainerMenu menu = inner.createMenu(id, inventory, player);
             if (menu != null) {
                 player.awardStat(stat);
+                //? if >=1.21.11 {
+                /*if (player.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                    PiglinAi.angerNearbyPiglins(serverLevel, player, true);
+                }
+                *///?} else {
                 PiglinAi.angerNearbyPiglins(player, true);
+                //?}
             }
             return menu;
         }

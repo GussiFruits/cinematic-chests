@@ -24,6 +24,7 @@ stonecutter {
         }
 
         target("1.21.1", "neoforge", "fabric")
+        target("1.21.11", "fabric")
         // the version the committed source is written for (the others are switched to with "Set active project to ...")
         vcsVersion = "1.21.1-neoforge"
     }

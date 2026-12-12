@@ -11,8 +11,18 @@ import net.minecraft.client.KeyMapping;
  * screen-only bindings don't.
  ^/
 public final class ScreenKeyMapping extends KeyMapping {
+    //? if >=1.21.11 {
+    /^/^* Controls lists bindings under registered categories; ours is labelled by {@code key.category.cinematicchests.keys}. ^/
+    private static final KeyMapping.Category CATEGORY =
+            KeyMapping.Category.register(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("cinematicchests", "keys"));
+
+    public ScreenKeyMapping(String name, InputConstants.Type type, int code, String category) {
+        super(name, type, code, CATEGORY);
+    }
+    ^///?} else {
     public ScreenKeyMapping(String name, InputConstants.Type type, int code, String category) {
         super(name, type, code, category);
     }
+    //?}
 }
 *///?}

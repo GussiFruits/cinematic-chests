@@ -4,6 +4,7 @@
   "cinematicchests.hint.search": "LMB take / put  ·  RMB half / one  ·  %s search  ·  Shift to inventory  ·  Q drop  ·  Esc step back",
   "cinematicchests.hint.sort_search": "LMB take / put  ·  RMB half / one  ·  %s sort  ·  %s search  ·  Shift to inventory  ·  Q drop  ·  Esc step back",
   "key.categories.cinematicchests": "Cinematic Chests",
+  "key.category.cinematicchests.keys": "Cinematic Chests",
   "key.cinematicchests.sort": "Sort storage (in storage scenes)",
   "key.cinematicchests.search": "Search storage (in storage scenes)",
   "cinematicchests.search": "Search",

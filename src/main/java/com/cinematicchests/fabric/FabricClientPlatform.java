@@ -38,7 +38,11 @@ public final class FabricClientPlatform implements ClientPlatform {
     @Override
     public ItemStack pickItem(BlockState state, BlockPos pos) {
         Minecraft mc = Minecraft.getInstance();
+        //? if >=1.21.11 {
+        /^return state.getCloneItemStack(mc.level, pos, false);
+        ^///?} else {
         return state.getBlock().getCloneItemStack(mc.level, pos, state);
+        //?}
     }
 
     @Override

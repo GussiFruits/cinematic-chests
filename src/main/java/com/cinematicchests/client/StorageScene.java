@@ -28,8 +28,12 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LightTexture;
+//? if >=1.21.11 {
+/*import dev.dyslexic.cinematic.client.SceneBuffers;
+*///?} else {
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+//?}
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -1242,7 +1246,7 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
                 || !carried().isEmpty() || slot(hovered).isEmpty()) {
             return false;
         }
-        mc.gameMode.handleInventoryMouseClick(menu.containerId, hovered, Screen.hasControlDown() ? 1 : 0, ClickType.THROW, mc.player);
+        mc.gameMode.handleInventoryMouseClick(menu.containerId, hovered, ctrlDown() ? 1 : 0, ClickType.THROW, mc.player);
         return true;
     }
 
@@ -1363,7 +1367,7 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         }
         drawItems(pose, buffers, camera, items, appear, hovered, light, true);
         if (panel != null && !choices.isEmpty()) {
-            Vec3 cam = camera.getPosition();
+            Vec3 cam = cameraPos(camera);
             for (int k = 0; k < choices.size(); k++) {
                 ItemStack stack = choices.get(k);
                 boolean block = ItemPlacer.isBlock(stack);
@@ -1377,7 +1381,7 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
     /** The contents in their slots; {@code k} 0..1 how far they have come out (the scene opening or closing). */
     private void drawItems(PoseStack pose, MultiBufferSource buffers, Camera camera, Map<Integer, ItemStack> items, float k, int hover,
             int sceneLight, boolean searched) {
-        Vec3 cam = camera.getPosition();
+        Vec3 cam = cameraPos(camera);
         Vec3 inside = base.add(0, 0.5, 0);
         for (Map.Entry<Integer, ItemStack> entry : items.entrySet()) {
             int index = entry.getKey();
@@ -1431,11 +1435,9 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
             float scale = (float) Math.max(0.4, Math.min(1.2, Math.hypot(below[0] - at[0], below[1] - at[1]) / 10.0));
             boolean clickable = !line.header() && lines.get(line.line()).clickable();
             int rgb = line.header() ? 0xB8A27A : !clickable ? 0x9A9A9A : line.line() == hoveredLine ? 0xFFF080 : 0xFFFFFF;
-            graphics.pose().pushPose();
-            graphics.pose().translate(at[0], at[1], 200);
-            graphics.pose().scale(scale, scale, 1);
+            pushLabel(graphics, at[0], at[1], scale);
             graphics.drawString(font, line.text(), 0, -font.lineHeight / 2, (color & 0xFF000000) | rgb, true);
-            graphics.pose().popPose();
+            popLabel(graphics);
         }
         for (int k = 0; panel != null && k < slotControls.size(); k++) {
             Vec3 point = slotControlPoint(slotControls.get(k));
@@ -1445,12 +1447,10 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
             double[] edge = Picking.toGui(point.add(panel.u().scale(panel.cellU() * 0.4)));
             if (at == null || edge == null) continue;
             float scale = (float) Math.max(0.5, Math.min(1.4, (edge[0] - at[0]) * 2 / 14.0));
-            graphics.pose().pushPose();
-            graphics.pose().translate(at[0], at[1], 200);
-            graphics.pose().scale(scale, scale, 1);
+            pushLabel(graphics, at[0], at[1], scale);
             int glyphColor = control.lit() ? (color & 0xFF000000) | 0xA8F070 : color;
             graphics.drawString(font, control.glyph(), -font.width(control.glyph()) / 2, -font.lineHeight / 2 + 1, glyphColor, true);
-            graphics.pose().popPose();
+            popLabel(graphics);
         }
         for (int k = 0; panel != null && k < controls.size(); k++) {
             UpgradeRack.Control control = controls.get(k);
@@ -1460,11 +1460,9 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
             double[] below = Picking.toGui(start.subtract(panel.v().scale(LINE_H)));
             if (at == null || below == null) continue;
             float scale = (float) Math.max(0.4, Math.min(1.2, Math.hypot(below[0] - at[0], below[1] - at[1]) / 10.0));
-            graphics.pose().pushPose();
-            graphics.pose().translate(at[0], at[1], 200);
-            graphics.pose().scale(scale, scale, 1);
+            pushLabel(graphics, at[0], at[1], scale);
             graphics.drawString(font, control.group(), -font.width(control.group()), -font.lineHeight / 2, (color & 0xFF000000) | 0xB8A27A, true);
-            graphics.pose().popPose();
+            popLabel(graphics);
         }
         for (int k = 0; panel != null && k < controls.size(); k++) {
             UpgradeRack.Control control = controls.get(k);
@@ -1473,12 +1471,10 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
             double[] edge = Picking.toGui(middle.add(panel.u().scale(controlPitch() * 0.45)));
             if (at == null || edge == null) continue;
             float scale = (float) Math.max(0.5, Math.min(1.4, (edge[0] - at[0]) * 2 / 14.0));
-            graphics.pose().pushPose();
-            graphics.pose().translate(at[0], at[1], 200);
-            graphics.pose().scale(scale, scale, 1);
+            pushLabel(graphics, at[0], at[1], scale);
             int glyphColor = control.lit() ? (color & 0xFF000000) | 0xA8F070 : color;
             graphics.drawString(font, control.glyph(), -font.width(control.glyph()) / 2, -font.lineHeight / 2 + 1, glyphColor, true);
-            graphics.pose().popPose();
+            popLabel(graphics);
         }
         for (int k = 0; rackGrid != null && k < rackButtons.size(); k++) {
             UpgradeRack.Control control = rackButtons.get(k);
@@ -1487,11 +1483,9 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
             double[] edge = Picking.toGui(middle.add(rackGrid.u().scale(rackGrid.cellU() * 0.45)));
             if (at == null || edge == null) continue;
             float scale = (float) Math.max(0.5, Math.min(1.4, (edge[0] - at[0]) * 2 / 14.0));
-            graphics.pose().pushPose();
-            graphics.pose().translate(at[0], at[1], 200);
-            graphics.pose().scale(scale, scale, 1);
+            pushLabel(graphics, at[0], at[1], scale);
             graphics.drawString(font, control.glyph(), -font.width(control.glyph()) / 2, -font.lineHeight / 2 + 1, color, true);
-            graphics.pose().popPose();
+            popLabel(graphics);
         }
         for (int index : ChestConfig.showCounts() ? allSlots() : List.<Integer>of()) {
             ItemStack stack = slot(index);
@@ -1510,11 +1504,9 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
             float scale = (float) Math.max(0.5, Math.min(1.0, (corner[0] - left[0]) / 16.0));
             String text = String.valueOf(stack.getCount());
             int shade = matches(index) ? color : (int) ((color >>> 24) * 0.4f) << 24 | 0x707070;
-            graphics.pose().pushPose();
-            graphics.pose().translate(corner[0], corner[1], 200);
-            graphics.pose().scale(scale, scale, 1);
+            pushLabel(graphics, corner[0], corner[1], scale);
             graphics.drawString(font, text, -font.width(text), -font.lineHeight + 1, shade, true);
-            graphics.pose().popPose();
+            popLabel(graphics);
         }
         drawSearch(graphics, font, alpha);
     }
@@ -1557,7 +1549,11 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         layout();
         boolean showGrid = ChestConfig.showGrid();
         ItemStack carried = carried();
+        //? if >=1.21.11 {
+        /*VertexConsumer quads = buffers.getBuffer(slotQuads());
+        *///?} else {
         VertexConsumer quads = buffers.getBuffer(RenderType.debugQuads());
+        //?}
         for (int index : allSlots()) {
             Grid g = gridFor(index);
             boolean hover = index == hovered;
@@ -1800,5 +1796,66 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         if (sort != null) return Component.translatable("cinematicchests.hint.sort", sort);
         if (find != null) return Component.translatable("cinematicchests.hint.search", find);
         return Component.translatable("cinematicchests.hint");
+    }
+
+    //? if >=1.21.11 {
+    /*@Nullable
+    private static net.minecraft.client.renderer.rendertype.RenderType slotQuads;
+
+    /^*
+     * Plain coloured quads, as vanilla's debug quads but writing depth, as those did before 1.21.11: a chest is drawn after the
+     * scene, and its floor would otherwise cover the slot squares that lie on it.
+     ^/
+    private static net.minecraft.client.renderer.rendertype.RenderType slotQuads() {
+        if (slotQuads == null) {
+            // vanilla's debug quads (shaders, uniforms, blending, vertex format), with depth written
+            com.mojang.blaze3d.pipeline.RenderPipeline pipeline = com.mojang.blaze3d.pipeline.RenderPipeline
+                    .builder(net.minecraft.client.renderer.RenderPipelines.DEBUG_FILLED_SNIPPET)
+                    .withLocation(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("cinematicchests", "pipeline/slot_quads"))
+                    .withDepthWrite(true)
+                    .withCull(false)
+                    .build();
+            slotQuads = net.minecraft.client.renderer.rendertype.RenderType.create("cinematicchests_slot_quads",
+                    net.minecraft.client.renderer.rendertype.RenderSetup.builder(pipeline).sortOnUpload().createRenderSetup());
+        }
+        return slotQuads;
+    }
+    *///?}
+
+    /** Moves the GUI drawing to a label's spot, at the label's size, above the scene. */
+    private static void pushLabel(GuiGraphics graphics, double x, double y, float scale) {
+        //? if >=1.21.11 {
+        /*graphics.pose().pushMatrix();
+        graphics.pose().translate((float) x, (float) y);
+        graphics.pose().scale(scale, scale);
+        *///?} else {
+        graphics.pose().pushPose();
+        graphics.pose().translate(x, y, 200);
+        graphics.pose().scale(scale, scale, 1);
+        //?}
+    }
+
+    private static void popLabel(GuiGraphics graphics) {
+        //? if >=1.21.11 {
+        /*graphics.pose().popMatrix();
+        *///?} else {
+        graphics.pose().popPose();
+        //?}
+    }
+
+    private static boolean ctrlDown() {
+        //? if >=1.21.11 {
+        /*return Minecraft.getInstance().hasControlDown();
+        *///?} else {
+        return Screen.hasControlDown();
+        //?}
+    }
+
+    private static Vec3 cameraPos(Camera camera) {
+        //? if >=1.21.11 {
+        /*return camera.position();
+        *///?} else {
+        return camera.getPosition();
+        //?}
     }
 }

@@ -28,14 +28,23 @@ public abstract class SceneScreenMixin {
         return StorageNames.of(block, Scene.neighbor);
     }
 
+    // from 1.21.11 the screen takes input events and hands them on to a private method of the old shape
+    //? if >=1.21.11 {
+    /*@Inject(method = "mouseClicked(DDI)Z", at = @At("HEAD"), cancellable = true)
+    *///?} else {
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true, remap = true)
+    //?}
     private void cinematicchests$extraButton(double x, double y, int button, CallbackInfoReturnable<Boolean> cir) {
         if (button > 1 && Scene.station instanceof StorageScene<?> scene && scene.extraButton(button)) {
             cir.setReturnValue(true);
         }
     }
 
+    //? if >=1.21.11 {
+    /*@Inject(method = "charTyped(CI)Z", at = @At("HEAD"), cancellable = true)
+    *///?} else {
     @Inject(method = "charTyped", at = @At("HEAD"), cancellable = true, remap = true)
+    //?}
     private void cinematicchests$searchKeyLetter(char c, int modifiers, CallbackInfoReturnable<Boolean> cir) {
         if (Search.dropChar()) {
             cir.setReturnValue(true);

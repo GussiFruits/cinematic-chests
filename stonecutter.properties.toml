@@ -68,3 +68,22 @@ test.ipn = "h1db7jG7"
 test.libipn = "PSscYPRs"
 # from Fabric's Maven (a version number): there it brings the Kotlin libraries it bundles into the dev run
 test.fabric_kotlin = "1.14.4+kotlin.2.5.0"
+
+
+["1.21.11"]
+mod.mc_compat_fabric = "1.21.11"
+
+[fabric."1.21.11"]
+deps.fabric_api = "0.141.7+1.21.11"
+deps.forge_config_api_port = "21.11.1"
+# Test mods (dev runs only; Modrinth version ids unless noted)
+test.macaws_furniture = "xhmciaUD"
+test.lootr = "efKMR8nl"
+test.cloth_config = "xuX40TN5"
+test.graveyard = "6QPfcUMY"
+test.geckolib = "OUCukQHN"
+test.villagers_trading_plus = "FS5RnDZM"
+test.farmers_delight = "z70iEKnH"
+test.ipn = "YKjWPbto"
+test.libipn = "ByG214OZ"
+test.fabric_kotlin = "1.14.4+kotlin.2.5.0"
