@@ -27,7 +27,7 @@ If a later Sophisticated version changes something the upgrade support relies on
 Slots are laid out the way the block's own window lays them out, read from the menu's slot positions. A modded 12×9 chest looks like its window, not like a vanilla chest.
 
 - **Detected automatically:** blocks from any mod that extend vanilla's chest, ender chest, barrel or shulker box. They get the matching layout. For example, Woodworks' wooden chests, Quark's variant chests and Lootr's loot containers are detected.
-- **Built in:** Sophisticated Storage's chests, barrels and shulker boxes, in every tier, and Farmer's Delight's cabinets get scenes automatically whenever those mods are installed. Turn this off with `builtInSupport = false` in `config/cinematicchests-startup.toml`.
+- **Built in:** Sophisticated Storage's chests, barrels and shulker boxes, in every tier, Farmer's Delight's cabinets, and The Graveyard's coffins and sarcophagi get scenes automatically whenever those mods are installed. Turn this off with `builtInSupport = false` in `config/cinematicchests-startup.toml`.
 - **Added by name:** list any other block in `config/cinematicchests-startup.toml`:
 
   ```toml
@@ -152,6 +152,6 @@ These mixins target Cinematic Interactions internals, which are not a stable API
 ./gradlew runClient  # dev client with Cinematic Interactions from libs/
 ```
 
-Dev runs also load Woodworks, Sophisticated Storage, and Sophisticated Backpacks with its own Cinematic Interactions add-on (`libs/dev/`), Macaw's Furniture, Inventory Sorter, Lootr, Quark and Farmer's Delight to test modded containers. `-PnoInventorySorter` leaves Inventory Sorter out, to test sorting through Quark. That add-on patches the same base-mod code as this one. Their scenes are set up in `run/config/cinematicchests-startup.toml`.
+Dev runs also load Woodworks, Sophisticated Storage, and Sophisticated Backpacks with its own Cinematic Interactions add-on (`libs/dev/`), Macaw's Furniture, Inventory Sorter, Lootr, Quark, Farmer's Delight and The Graveyard (with GeckoLib and Villagers Trading Plus) to test modded containers. `-PnoInventorySorter` leaves Inventory Sorter out, to test sorting through Quark. That add-on patches the same base-mod code as this one. Their scenes are set up in `run/config/cinematicchests-startup.toml`.
 
 `libs/` holds the official Cinematic Interactions 0.18.30 jar from CurseForge (file 9345403). The mod isn't on any Maven repository.

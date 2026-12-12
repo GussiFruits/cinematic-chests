@@ -21,7 +21,12 @@ public enum Storage {
     /** A box whose lid lifts: the items sit in the opening between base and lid. Only when it opens upwards. */
     SHULKER_BOX,
     /** Any other block: the items sit upright on its front face. */
-    FRONT;
+    FRONT,
+    /**
+     * A box two blocks long lying flat (Graveyard's coffins and sarcophagi): worked from a long side, its items lie on its floor
+     * in two halves, as in a double chest. Its other half is found through its own part and facing properties.
+     */
+    COFFIN;
 
     private static final List<Direction> ANY_SIDE = List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST);
 
@@ -45,10 +50,30 @@ public enum Storage {
             }
             case SHULKER_BOX -> !state.hasProperty(BlockStateProperties.FACING)
                     || state.getValue(BlockStateProperties.FACING) == Direction.UP ? ANY_SIDE : List.of();
+            case COFFIN -> {
+                // from either long side: its length runs left to right, as a double chest's does
+                Direction facing = facing(state);
+                yield facing == null ? ANY_SIDE : List.of(facing.getClockWise(), facing.getCounterClockWise());
+            }
         };
     }
 
-    /** A shape named in the config: chest, ender_chest, barrel, shulker (or shulker_box), front (or panel). */
+    /**
+     * The block's horizontal facing, read by the property's name: a mod's own "facing" property is a different object from
+     * vanilla's, so it isn't found by {@code hasProperty}.
+     */
+    @Nullable
+    public static Direction facing(BlockState state) {
+        for (var property : state.getProperties()) {
+            if ("facing".equals(property.getName()) && state.getValue(property) instanceof Direction direction
+                    && direction.getAxis().isHorizontal()) {
+                return direction;
+            }
+        }
+        return null;
+    }
+
+    /** A shape named in the config: chest, ender_chest, barrel, shulker (or shulker_box), front (or panel), coffin. */
     @Nullable
     public static Storage parse(String name) {
         return switch (name.trim().toLowerCase(Locale.ROOT)) {
@@ -57,6 +82,7 @@ public enum Storage {
             case "barrel" -> BARREL;
             case "shulker", "shulker_box" -> SHULKER_BOX;
             case "front", "panel" -> FRONT;
+            case "coffin", "sarcophagus" -> COFFIN;
             default -> null;
         };
     }
