@@ -1729,7 +1729,11 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         int a = argb >>> 24, r = argb >> 16 & 0xFF, g = argb >> 8 & 0xFF, b = argb & 0xFF;
         Vec3[] corners = {c.subtract(u).subtract(v), c.add(u).subtract(v), c.add(u).add(v), c.subtract(u).add(v)};
         for (Vec3 p : corners) {
+            //? if forge {
+            /*vc.vertex(pose.last().pose(), (float) p.x, (float) p.y, (float) p.z).color(r, g, b, a).endVertex();
+            *///?} else {
             vc.addVertex(pose.last(), (float) p.x, (float) p.y, (float) p.z).setColor(r, g, b, a);
+            //?}
         }
     }
 

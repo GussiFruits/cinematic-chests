@@ -12,13 +12,22 @@ stonecutter parameters {
         tags(version, loader)
     }
 
-    // //? if fabric { ... //?} and //? if neoforge { ... //?}
+    // //? if fabric { ... //?}, //? if neoforge { ... //?} and //? if forge { ... //?} (Forge: 1.20.1 only)
     constants {
-        match(loader, "fabric", "neoforge")
+        match(loader, "fabric", "neoforge", "forge")
     }
 
     // names Minecraft changed: written the 1.21.1 way, swapped in for later versions
     replacements {
+        // before item components (1.20.5): items carry tags
+        string(current.parsed < "1.20.5") {
+            replace("ItemStack.isSameItemSameComponents(", "ItemStack.isSameItemSameTags(")
+        }
+        // Forge 1.20.1 has the config API NeoForge took over, under its old name
+        string(loader == "forge") {
+            replace("net.neoforged.neoforge.common.ModConfigSpec", "net.minecraftforge.common.ForgeConfigSpec")
+            replace("ModConfigSpec", "ForgeConfigSpec")
+        }
         string(current.parsed >= "1.21.11") {
             replace("ResourceLocation", "Identifier")
             // Cinematic Interactions draws scenes into its own buffers (a MultiBufferSource) from 1.21.11

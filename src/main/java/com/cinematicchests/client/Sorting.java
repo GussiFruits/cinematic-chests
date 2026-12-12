@@ -9,7 +9,11 @@ import javax.annotation.Nullable;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+//? if forge {
+/*import net.minecraftforge.network.simple.SimpleChannel;
+*///?} else {
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+//?}
 import net.minecraft.world.inventory.Slot;
 
 /**
@@ -37,7 +41,14 @@ public final class Sorting {
     private static Method message;
     @Nullable
     private static Method isActive;
+    //? if forge {
+    /*private static boolean lookedForSorter;
+    /^* Inventory Sorter's network channel, which its messages go through on this version. ^/
+    @Nullable
+    private static SimpleChannel channel;
+    *///?} else {
     private static boolean lookedForSorter;
+    //?}
 
     /** This add-on's own key, only when Inventory Sorter isn't there to provide one; else null. */
     @Nullable
@@ -114,11 +125,19 @@ public final class Sorting {
 
     /** Asks Inventory Sorter to sort the container {@code slot} belongs to, as its key does over that slot in the window. */
     static boolean inventorySorterSort(Slot slot) {
+        //? if forge {
+        /*if (!inventorySorterReady() || message == null || channel == null) {
+        *///?} else {
         if (!inventorySorterReady() || message == null) {
+        //?}
             return false;
         }
         try {
+            //? if forge {
+            /*channel.sendToServer(message.invoke(sortAction, slot));
+            *///?} else {
             ClientPlatform.INSTANCE.sendToServer((CustomPacketPayload) message.invoke(sortAction, slot));
+            //?}
             return true;
         } catch (ReflectiveOperationException | RuntimeException e) {
             CinematicChests.LOGGER.warn("[Cinematic Chests] could not ask Inventory Sorter to sort", e);
@@ -142,8 +161,16 @@ public final class Sorting {
             }
             Method msg = action.getMethod("message", Slot.class);
             Method active = action.getMethod("isActive");
+            //? if forge {
+            /*java.lang.reflect.Field field = Class.forName("cpw.mods.inventorysorter.Network").getDeclaredField("channel");
+            field.setAccessible(true);
+            if (sort != null && field.get(null) instanceof SimpleChannel found) {
+                channel = found;
+                sortAction = sort;
+            *///?} else {
             if (sort != null && CustomPacketPayload.class.isAssignableFrom(msg.getReturnType())) {
                 sortAction = sort;
+            //?}
                 message = msg;
                 isActive = active;
             }
@@ -159,16 +186,33 @@ public final class Sorting {
     private static java.lang.reflect.Constructor<?> quarkMessage;
     @Nullable
     private static java.lang.reflect.Field quarkChests;
+    //? if forge {
+    /*private static boolean lookedForQuark;
+    /^* Zeta's network handler, Quark's, and its sendToServer: Quark's messages go through Zeta on this version. ^/
+    @Nullable
+    private static Object quarkNetwork;
+    @Nullable
+    private static Method quarkSend;
+    *///?} else {
     private static boolean lookedForQuark;
+    //?}
 
     /** Whether Quark is installed with its container sorting switched on (its "sort" button in chest windows). */
     static boolean quarkReady() {
         findQuark();
+        //? if forge {
+        /*if (quarkMessage == null || quarkNetwork == null || quarkSend == null) {
+            return false;
+        }
+        try {
+            return quarkChests == null || quarkChests.getBoolean(null);
+        *///?} else {
         if (quarkMessage == null) {
             return false;
         }
         try {
             return quarkChests == null || quarkChests.getBoolean(null);
+        //?}
         } catch (ReflectiveOperationException | RuntimeException e) {
             return false;
         }
@@ -180,7 +224,11 @@ public final class Sorting {
             return false;
         }
         try {
+            //? if forge {
+            /*quarkSend.invoke(quarkNetwork, quarkMessage.newInstance(false));
+            *///?} else {
             ClientPlatform.INSTANCE.sendToServer((CustomPacketPayload) quarkMessage.newInstance(false));
+            //?}
             return true;
         } catch (ReflectiveOperationException | RuntimeException e) {
             CinematicChests.LOGGER.warn("[Cinematic Chests] could not ask Quark to sort", e);
@@ -198,9 +246,17 @@ public final class Sorting {
         }
         try {
             Class<?> message = Class.forName("org.violetmoon.quark.base.network.message.SortInventoryMessage");
+            //? if forge {
+            /*quarkMessage = message.getConstructor(boolean.class);
+            Object zeta = Class.forName("org.violetmoon.quark.base.Quark").getField("ZETA").get(null);
+            Object network = zeta.getClass().getField("network").get(zeta);
+            quarkSend = network.getClass().getMethod("sendToServer", Class.forName("org.violetmoon.zeta.network.IZetaMessage"));
+            quarkNetwork = network;
+            *///?} else {
             if (CustomPacketPayload.class.isAssignableFrom(message)) {
                 quarkMessage = message.getConstructor(boolean.class);
             }
+            //?}
             try {
                 quarkChests = Class.forName("org.violetmoon.quark.content.management.module.InventorySortingModule").getField("enableChests");
             } catch (ReflectiveOperationException e) {

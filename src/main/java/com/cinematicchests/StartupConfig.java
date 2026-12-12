@@ -38,11 +38,19 @@ public final class StartupConfig {
                     "the opposite side, or the side a quarter turn clockwise or counter-clockwise (seen from above), as in \"somemod:*_drawer=front_cw\".",
                     "If its item then shows the wrong side in a scene, add /N for the item's own quarter turns clockwise (\"=front_back/1\").",
                     "The block must open a container when right-clicked. Example: " + StorageBlocks.EXAMPLE_EXTRA)
+            //? if forge {
+            /*.defineListAllowEmpty(List.of("extraContainers"), List::of, o -> o instanceof String);
+            *///?} else {
             .defineListAllowEmpty("extraContainers", List.of(), () -> "modid:block=front", o -> o instanceof String);
+            //?}
 
     public static final ModConfigSpec.ConfigValue<List<? extends String>> EXCLUDED = BUILDER
             .comment("Block ids that keep their normal window, even if detected (vanilla ones too, e.g. \"minecraft:barrel\"); * works here too")
+            //? if forge {
+            /*.defineListAllowEmpty(List.of("excluded"), List::of, o -> o instanceof String);
+            *///?} else {
             .defineListAllowEmpty("excluded", List.of(), () -> "modid:block", o -> o instanceof String);
+            //?}
 
     static {
         BUILDER.pop();

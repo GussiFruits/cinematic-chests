@@ -130,7 +130,7 @@ tasks {
         inputs.properties(props)
         filesMatching("META-INF/neoforge.mods.toml") { expand(props) }
         // the other loader's files
-        exclude("fabric.mod.json", "cinematicchests.fabric.mixins.json")
+        exclude("fabric.mod.json", "cinematicchests.fabric.mixins.json", "META-INF/mods.toml", "pack.mcmeta")
     }
 
     named("createMinecraftArtifacts") {

@@ -51,12 +51,22 @@ public final class StorageMenus {
                 instanceof net.minecraft.world.InteractionResult.TryEmptyHandInteraction) {
             state.useWithoutItem(level, player, hit);
         }
-        *///?} else {
+        *///?} else if >=1.20.5 {
         if (state.useItemOn(ItemStack.EMPTY, level, player, InteractionHand.MAIN_HAND, hit)
                 == net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION) {
             state.useWithoutItem(level, player, hit);
         }
-        //?}
+        //?} else {
+        /*// before 1.20.5 one use covers both, with what is really in the hand: emptied for the call, as above (Macaw's furniture
+        // passes when you hold its own item, to let you place another)
+        ItemStack held = player.getItemInHand(InteractionHand.MAIN_HAND);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        try {
+            state.use(level, player, InteractionHand.MAIN_HAND, hit);
+        } finally {
+            player.setItemInHand(InteractionHand.MAIN_HAND, held);
+        }
+        *///?}
     }
 
     /** The horizontal face of the block that looks at the player. */

@@ -5,7 +5,9 @@ import com.mojang.blaze3d.platform.InputConstants;
 import javax.annotation.Nullable;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.core.BlockPos;
+//? if !forge {
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+//?}
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
@@ -15,6 +17,8 @@ public interface ClientPlatform {
     ClientPlatform INSTANCE =
             //? if fabric {
             /*new com.cinematicchests.fabric.FabricClientPlatform();
+            *///?} else if forge {
+            /*new com.cinematicchests.forge.ForgeClientPlatform();
             *///?} else {
             new com.cinematicchests.neoforge.NeoForgeClientPlatform();
             //?}
@@ -34,8 +38,10 @@ public interface ClientPlatform {
     /** The item pick-block gives for a block in the client's level (with the loader's own hooks, where it has them). */
     ItemStack pickItem(BlockState state, BlockPos pos);
 
+    //? if !forge {
     /** Sends a packet to the server, one of this loader's own registered kinds (or another mod's, for that mod). */
     void sendToServer(CustomPacketPayload payload);
+    //?}
 
     /** The upgrade rack of a storage's menu (Sophisticated's), or null when it has none or the mod isn't there. */
     @Nullable

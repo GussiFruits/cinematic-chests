@@ -1,10 +1,12 @@
 package com.cinematicchests.platform;
 
-/** What the shared code needs from the mod loader (NeoForge or Fabric): each loader's own implementation. */
+/** What the shared code needs from the mod loader (NeoForge, Forge or Fabric): each loader's own implementation. */
 public interface Platform {
     Platform INSTANCE =
             //? if fabric {
             /*new com.cinematicchests.fabric.FabricPlatform();
+            *///?} else if forge {
+            /*new com.cinematicchests.forge.ForgePlatform();
             *///?} else {
             new com.cinematicchests.neoforge.NeoForgePlatform();
             //?}

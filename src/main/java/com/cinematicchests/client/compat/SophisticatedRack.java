@@ -1,4 +1,4 @@
-//? if neoforge {
+//? if !fabric {
 package com.cinematicchests.client.compat;
 
 import com.cinematicchests.client.UpgradeRack;
@@ -17,8 +17,13 @@ import net.p3pp3rf1y.sophisticatedcore.common.gui.SortBy;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.StorageContainerMenuBase;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.UpgradeContainerBase;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.UpgradeSlotChangeResult;
+//? if forge {
+/*import net.p3pp3rf1y.sophisticatedcore.upgrades.stonecutter.StonecutterRecipeContainer;
+import net.p3pp3rf1y.sophisticatedcore.upgrades.stonecutter.StonecutterUpgradeContainer;
+*///?} else {
 import net.p3pp3rf1y.sophisticatedcore.upgrades.blockconverter.BlockConverterRecipeContainer;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.blockconverter.BlockConverterUpgradeContainer;
+//?}
 import net.p3pp3rf1y.sophisticatedcore.upgrades.cooking.AutoCookingUpgradeContainer;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.cooking.CookingLogicContainer;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.cooking.CookingUpgradeContainer;
@@ -127,8 +132,13 @@ public final class SophisticatedRack implements UpgradeRack {
     }
 
     @Nullable
+    //? if forge {
+    /*private static StonecutterRecipeContainer converter(@Nullable UpgradeContainerBase<?, ?> container) {
+        return container instanceof StonecutterUpgradeContainer converter ? converter.getRecipeContainer() : null;
+    *///?} else {
     private static BlockConverterRecipeContainer<?, ?, ?, ?> converter(@Nullable UpgradeContainerBase<?, ?> container) {
         return container instanceof BlockConverterUpgradeContainer<?, ?, ?, ?> converter ? converter.getRecipeContainer() : null;
+    //?}
     }
 
     /**
@@ -164,7 +174,7 @@ public final class SophisticatedRack implements UpgradeRack {
             return cells;
         }
         CookingLogicContainer<?> cooking = cooking(container);
-        BlockConverterRecipeContainer<?, ?, ?, ?> converter = converter(container);
+        var converter = converter(container);
         List<Map.Entry<String, FilterLogicContainerBase<?, ?>>> filters = filters(container);
         if (cooking != null && cooking.getCookingSlots().size() >= 3 && container instanceof AutoCookingUpgradeContainer<?, ?> auto) {
             // as its tab: the input filter in rows of four, the furnace under it, the fuel filter under that
@@ -349,7 +359,7 @@ public final class SophisticatedRack implements UpgradeRack {
             if (slots.get(1).index == menuIndex) return Component.translatable("cinematicchests.panel.fuel");
             if (slots.get(2).index == menuIndex) return Component.translatable("cinematicchests.panel.result");
         }
-        BlockConverterRecipeContainer<?, ?, ?, ?> converter = converter(container);
+        var converter = converter(container);
         if (converter != null) {
             if (converter.getInputSlot().index == menuIndex) return Component.translatable("cinematicchests.panel.input");
             if (converter.getOutputSlot().index == menuIndex) return Component.translatable("cinematicchests.panel.result");
@@ -516,7 +526,11 @@ public final class SophisticatedRack implements UpgradeRack {
             out.add(new Option(new Control("shift", "⇩", shift, named("shift", shift)), () -> crafting.setShiftClickIntoStorage(!shift)));
             out.add(new Option(new Control("refill", "↺", refill, named("refill", refill)), () -> crafting.setRefillCraftingGrid(!refill)));
         }
+        //? if forge {
+        /*if (container instanceof StonecutterUpgradeContainer converter) {
+        *///?} else {
         if (container instanceof BlockConverterUpgradeContainer<?, ?, ?, ?> converter) {
+        //?}
             boolean shift = converter.shouldShiftClickIntoStorage(), refill = converter.shouldRefillInput();
             out.add(new Option(new Control("shift", "⇩", shift, named("shift", shift)), () -> converter.setShiftClickIntoStorage(!shift)));
             out.add(new Option(new Control("refill", "↺", refill, named("refill_input", refill)), () -> converter.setRefillInput(!refill)));
@@ -718,9 +732,17 @@ public final class SophisticatedRack implements UpgradeRack {
         if (container instanceof TankUpgradeContainer tank && tank.getTankCapacity() > 0) {
             var fluid = tank.getContents();
             int tint = fluid.isEmpty() ? 0xFF3F76E4
+                    //? if forge {
+                    /*: net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions.of(fluid.getFluid()).getTintColor(fluid);
+                    *///?} else {
                     : net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions.of(fluid.getFluid()).getTintColor(fluid);
+                    //?}
             Component amount = Component.literal(fluid.getAmount() + " / " + tank.getTankCapacity() + " mB")
+                    //? if forge {
+                    /*.append(fluid.isEmpty() ? Component.empty() : Component.literal(" ").append(fluid.getDisplayName()));
+                    *///?} else {
                     .append(fluid.isEmpty() ? Component.empty() : Component.literal(" ").append(fluid.getHoverName()));
+                    //?}
             return new Meter(fluid.getAmount() / (float) tank.getTankCapacity(), 0xFF000000 | tint, amount);
         }
         if (container instanceof BatteryUpgradeContainer battery && battery.getMaxEnergyStored() > 0) {
@@ -737,14 +759,18 @@ public final class SophisticatedRack implements UpgradeRack {
             List<ItemStack> matched = crafting.getMatchedCraftingResults();
             return matched.size() > 1 ? matched : List.of();
         }
-        BlockConverterRecipeContainer<?, ?, ?, ?> converter = converter(container(i));
+        var converter = converter(container(i));
         var level = Minecraft.getInstance().level;
         if (converter == null || level == null || !converter.hasItemsInInputSlot()) {
             return List.of();
         }
         List<ItemStack> out = new ArrayList<>();
         for (var holder : converter.getRecipeList()) {
+            //? if forge {
+            /*out.add(holder.getResultItem(level.registryAccess()));
+            *///?} else {
             out.add(holder.value().getResultItem(level.registryAccess()));
+            //?}
         }
         return out;
     }
@@ -762,7 +788,7 @@ public final class SophisticatedRack implements UpgradeRack {
             }
             return -1;
         }
-        BlockConverterRecipeContainer<?, ?, ?, ?> converter = converter(container(i));
+        var converter = converter(container(i));
         return converter == null ? -1 : converter.getSelectedRecipe();
     }
 
@@ -772,7 +798,7 @@ public final class SophisticatedRack implements UpgradeRack {
             crafting.selectCraftingResult(choice);
             return;
         }
-        BlockConverterRecipeContainer<?, ?, ?, ?> converter = converter(container(i));
+        var converter = converter(container(i));
         if (converter != null) {
             converter.selectRecipe(choice);
         }

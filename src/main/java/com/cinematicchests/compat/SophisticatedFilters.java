@@ -1,4 +1,4 @@
-//? if neoforge {
+//? if !fabric {
 package com.cinematicchests.compat;
 
 import net.minecraft.world.inventory.AbstractContainerMenu;

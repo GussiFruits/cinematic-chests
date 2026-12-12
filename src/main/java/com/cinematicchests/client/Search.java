@@ -128,7 +128,11 @@ public final class Search {
     private static boolean tooltipContains(ItemStack stack, String words) {
         Minecraft mc = Minecraft.getInstance();
         try {
+            //? if forge {
+            /*for (Component line : stack.getTooltipLines(mc.player, TooltipFlag.Default.NORMAL)) {
+            *///?} else {
             for (Component line : stack.getTooltipLines(Item.TooltipContext.of(mc.level), mc.player, TooltipFlag.Default.NORMAL)) {
+            //?}
                 if (ChatFormatting.stripFormatting(line.getString()).toLowerCase(Locale.ROOT).contains(words)) {
                     return true;
                 }
