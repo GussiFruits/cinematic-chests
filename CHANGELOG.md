@@ -11,6 +11,9 @@ Each release's notes are taken from its section here (`## <version>`) for the Gi
 - `extraContainers` can turn a block's working side (`_back`, `_cw`, `_ccw`) and its item (`/N`) for models that face
   another way than the block's facing.
 - Handles and knobs on a modded front no longer show through the slots.
+- Storage opens from about where you stand: a scene no longer walks you round walls or from across the room. Past a couple
+  of blocks it says "Too far", and if the way there goes round something, "The way is blocked" (or the usual window
+  opens, as Cinematic Interactions' "When a station can't be reached" setting says).
 
 ## 0.2.0
 
