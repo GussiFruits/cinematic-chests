@@ -154,12 +154,12 @@ These mixins target Cinematic Interactions internals, which are not a stable API
 
 ## Building
 
-The code both loaders share is in `common/`; each loader's own code and build are in `neoforge/` and `fabric/`, and each compiles the shared code into its own jar. The shared code reaches the loader through `Platform` and `ClientPlatform` (one implementation per loader, found as a service).
+All versions are built from one source tree with [Stonecutter](https://github.com/stonecutter-versioning/stonecutter): each Minecraft version and loader is a build in `versions/<minecraft>-<loader>/`, and code for only some of them is marked with `//? if ...` comments (`//? if fabric {`, `//? if >=1.21.11 {`). The source in the repository is written for `1.21.1-neoforge`; switching the active version (`./gradlew "Set active project to 1.21.1-fabric"`) rewrites those comments so an editor sees that version's code. Switch back before committing. Settings per version and loader are in `stonecutter.properties.toml`. The shared code reaches the loader through `Platform` and `ClientPlatform`.
 
 ```
-./gradlew build                 # neoforge/build/libs/ and fabric/build/libs/cinematicchests-<loader>-1.21.1-<version>.jar
-./gradlew :neoforge:runClient   # NeoForge dev client (game folder run/)
-./gradlew :fabric:runClient     # Fabric dev client (game folder run-fabric/)
+./gradlew build                              # every version: versions/<minecraft>-<loader>/build/libs/
+./gradlew :1.21.1-neoforge:runClient          # NeoForge dev client (game folder run/)
+./gradlew :1.21.1-fabric:runClient            # Fabric dev client (game folder run-fabric/)
 ```
 
 NeoForge dev runs also load Woodworks, Sophisticated Storage, and Sophisticated Backpacks with its own Cinematic Interactions add-on (`libs/dev/`), Macaw's Furniture, Inventory Sorter, Lootr, Quark, Farmer's Delight and The Graveyard (with GeckoLib and Villagers Trading Plus) to test modded containers. `-PnoInventorySorter` leaves Inventory Sorter out, to test sorting through Quark; `-Pipn` swaps Inventory Sorter and Quark for Inventory Profiles Next. That add-on patches the same base-mod code as this one. Their scenes are set up in `run/config/cinematicchests-startup.toml`.

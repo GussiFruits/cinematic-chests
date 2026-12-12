@@ -46,6 +46,6 @@ jobs:
         with:
           name: cinematicchests-jars
           path: |
-            neoforge/build/libs/*.jar
-            fabric/build/libs/*.jar
+            versions/1.21.1-neoforge/build/libs/*.jar
+            versions/1.21.1-fabric/build/libs/*.jar
           if-no-files-found: error
