@@ -8,6 +8,9 @@ build/
 .gradle/
 run/
 run-client2/
+# the Fabric dev-run folders
+run-fabric/
+run-fabric-server/
 # the forge-1.20.1 branch's dev-run folders
 run-forge/
 run-forge-client2/

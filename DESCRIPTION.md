@@ -2,7 +2,7 @@
 
 Open your storage the cinematic way. An add-on for **Cinematic Interactions** that turns chests, barrels and shulker boxes into first-person scenes, so moving from a furnace to a chest to a crafting table never breaks the flow.
 
-**Beta.** Requires Cinematic Interactions 0.18.x, on **NeoForge 1.21.1** or **Forge 1.20.1**, installed on both client and server.
+**Beta.** Requires Cinematic Interactions 0.18.x, on **NeoForge 1.21.1**, **Fabric 1.21.1** or **Forge 1.20.1**, installed on both client and server.
 
 ## How it works
 
@@ -42,6 +42,7 @@ A barrel facing down, or a shulker box facing sideways or down, opens its normal
 
 - **Inventory Sorter:** its *Sort* key sorts in the scenes too, so you rebind it in one place.
 - **Quark:** sorts the storage when Inventory Sorter isn't installed, and the search matches the way Quark's chest search does.
+- **Inventory Profiles Next:** sorts the storage when neither of those is installed. On Fabric, it's the way to sort from the scenes.
 - **Sophisticated Storage:** sorted its own way, with its sort and sort-by buttons on the upgrade rack.
 
 </div>
@@ -77,9 +78,9 @@ Works on dedicated servers and Open to LAN. Other players see the lid open, and 
 
 ## Requirements
 
-- Minecraft 1.21.1 with NeoForge 21.1.200 or newer, or Minecraft 1.20.1 with Forge 47.1 or newer
+- Minecraft 1.21.1 with NeoForge 21.1.200 or newer, Minecraft 1.21.1 with Fabric (plus Fabric API and Forge Config API Port), or Minecraft 1.20.1 with Forge 47.1 or newer
 - Cinematic Interactions 0.18.x (required)
-- Optional: Sophisticated Storage, Inventory Sorter, Quark, Lootr, Farmer's Delight, The Graveyard, Woodworks. Each is supported only when installed, and none is needed.
+- Optional: Sophisticated Storage, Inventory Sorter, Quark, Inventory Profiles Next, Lootr, Farmer's Delight, The Graveyard, Woodworks. Each is supported only when installed, and none is needed. Sophisticated Storage, Inventory Sorter and Quark have no Fabric versions; on Fabric, Farmer's Delight Refabricated works the same as Farmer's Delight.
 
 ## Credits
 

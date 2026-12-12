@@ -1,6 +1,7 @@
 name: Release
 
-# Pushing a tag like v0.1.1 builds the jar, makes a GitHub release with it, and uploads it as a beta to CurseForge and Modrinth
+# Pushing a tag like v0.2.0 builds the NeoForge and Fabric jars (1.21.1), makes a GitHub release with both, and uploads each as
+# a beta to CurseForge and Modrinth
 # (each only once its CURSEFORGE_TOKEN / MODRINTH_TOKEN secret is set). The tag must match mod_version in gradle.properties,
 # and CHANGELOG.md must have a '## <version>' section: it becomes the release notes everywhere.
 on:
@@ -13,6 +14,9 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    # The 'release' environment (Settings → Environments) can hold the job with a wait timer, to publish a set time after the tag
+    # is pushed; with no timer it runs at once.
+    environment: release
     env:
       CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
       MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
@@ -27,10 +31,13 @@ jobs:
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
+      # Java 21 compiles the mod; Gradle itself runs on Java 25 (Fabric Loom needs it), the last one listed becomes JAVA_HOME
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: |
+            21
+            25
 
       - uses: gradle/actions/setup-gradle@v4
 
@@ -39,10 +46,13 @@ jobs:
           mkdir -p libs
           curl -fsSL -A "cinematicchests-ci" -o libs/cinematic-interactions-neoforge-1.21.1-0.18.30.jar \
             "https://www.curseforge.com/api/v1/mods/1743441/files/9345403/download"
+          curl -fsSL -A "cinematicchests-ci" -o libs/cinematic-interactions-fabric-1.21.1-0.18.30.jar \
+            "https://www.curseforge.com/api/v1/mods/1743441/files/9345417/download"
           echo "4a6bb18685bb8adbd2ee08a242b08088dbd5d9ddf0bf1c3d140269107ba4d7c5  libs/cinematic-interactions-neoforge-1.21.1-0.18.30.jar" | sha256sum -c -
+          echo "4684136f364494a4a50eae4eace58bd9a191474f9d4aa9a052245fe04b86fbc1  libs/cinematic-interactions-fabric-1.21.1-0.18.30.jar" | sha256sum -c -
 
       - name: Build
-        run: ./gradlew build -Pbare --no-configuration-cache
+        run: ./gradlew build -Pbare --no-configuration-cache -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64
 
       - name: Release notes from CHANGELOG.md
         run: |
@@ -55,18 +65,20 @@ jobs:
       - name: GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          name: Cinematic Chests ${{ env.VERSION }} (NeoForge 1.21.1)
-          files: build/libs/cinematicchests-${{ env.VERSION }}.jar
+          name: Cinematic Chests ${{ env.VERSION }} (NeoForge and Fabric 1.21.1)
+          files: |
+            neoforge/build/libs/cinematicchests-neoforge-1.21.1-${{ env.VERSION }}.jar
+            fabric/build/libs/cinematicchests-fabric-1.21.1-${{ env.VERSION }}.jar
           prerelease: true
           body_path: release-notes.md
 
-      - name: Upload to CurseForge
+      - name: Upload to CurseForge (NeoForge)
         if: env.CURSEFORGE_TOKEN != ''
         uses: Kir-Antipov/mc-publish@v3.3
         with:
           curseforge-id: 1832434
           curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
-          files: build/libs/cinematicchests-${{ env.VERSION }}.jar
+          files: neoforge/build/libs/cinematicchests-neoforge-1.21.1-${{ env.VERSION }}.jar
           name: Cinematic Chests ${{ env.VERSION }} (NeoForge 1.21.1)
           version: ${{ env.VERSION }}
           version-type: beta
@@ -79,15 +91,34 @@ jobs:
             sophisticated-storage(optional)
             inventory-sorter(optional){curseforge:240633}
 
+      - name: Upload to CurseForge (Fabric)
+        if: env.CURSEFORGE_TOKEN != ''
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          curseforge-id: 1832434
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          files: fabric/build/libs/cinematicchests-fabric-1.21.1-${{ env.VERSION }}.jar
+          name: Cinematic Chests ${{ env.VERSION }} (Fabric 1.21.1)
+          version: ${{ env.VERSION }}+fabric-1.21.1
+          version-type: beta
+          changelog-file: release-notes.md
+          loaders: fabric
+          game-versions: 1.21.1
+          java: 21
+          dependencies: |
+            cinematic-interactions(required){curseforge:1743441}
+            fabric-api(required)
+            forge-config-api-port-fabric(required)
+
       # Cinematic Interactions isn't on Modrinth, so it can't be listed as a dependency there: the project's description says
       # it's required and links it on CurseForge.
-      - name: Upload to Modrinth
+      - name: Upload to Modrinth (NeoForge)
         if: env.MODRINTH_TOKEN != ''
         uses: Kir-Antipov/mc-publish@v3.3
         with:
           modrinth-id: Dx49mDYK
           modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
-          files: build/libs/cinematicchests-${{ env.VERSION }}.jar
+          files: neoforge/build/libs/cinematicchests-neoforge-1.21.1-${{ env.VERSION }}.jar
           name: Cinematic Chests ${{ env.VERSION }} (NeoForge 1.21.1)
           version: ${{ env.VERSION }}
           version-type: beta
@@ -97,3 +128,21 @@ jobs:
           java: 21
           dependencies: |
             sophisticated-storage(optional){modrinth:sophisticated-storage}
+
+      - name: Upload to Modrinth (Fabric)
+        if: env.MODRINTH_TOKEN != ''
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          modrinth-id: Dx49mDYK
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          files: fabric/build/libs/cinematicchests-fabric-1.21.1-${{ env.VERSION }}.jar
+          name: Cinematic Chests ${{ env.VERSION }} (Fabric 1.21.1)
+          version: ${{ env.VERSION }}+fabric-1.21.1
+          version-type: beta
+          changelog-file: release-notes.md
+          loaders: fabric
+          game-versions: 1.21.1
+          java: 21
+          dependencies: |
+            fabric-api(required){modrinth:fabric-api}
+            forge-config-api-port(required){modrinth:forge-config-api-port}

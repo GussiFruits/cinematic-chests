@@ -1,0 +1,50 @@
+package com.cinematicchests.platform;
+
+import com.cinematicchests.client.UpgradeRack;
+import com.mojang.blaze3d.platform.InputConstants;
+import javax.annotation.Nullable;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** The client side's needs from the mod loader: key bindings, packets, and the mods only one loader has (Sophisticated). */
+public interface ClientPlatform {
+    ClientPlatform INSTANCE = Platform.load(ClientPlatform.class);
+
+    /** A key binding that only acts in screens (where the scenes are), so it may share a key with an in-game binding. */
+    KeyMapping screenKey(String name, InputConstants.Type type, int code, String category);
+
+    /** Whether the binding's modifier key (Ctrl, Shift, Alt, where the loader has them) is held, or it has none. */
+    boolean modifierHeld(KeyMapping key);
+
+    /** Whether the binding has a modifier key. */
+    boolean hasModifier(KeyMapping key);
+
+    /** The key or button a binding is set to. */
+    InputConstants.Key boundKey(KeyMapping key);
+
+    /** The item pick-block gives for a block in the client's level (with the loader's own hooks, where it has them). */
+    ItemStack pickItem(BlockState state, BlockPos pos);
+
+    /** Sends a packet to the server, one of this loader's own registered kinds (or another mod's, for that mod). */
+    void sendToServer(CustomPacketPayload payload);
+
+    /** The upgrade rack of a storage's menu (Sophisticated's), or null when it has none or the mod isn't there. */
+    @Nullable
+    default UpgradeRack upgradeRack(AbstractContainerMenu menu) {
+        return null;
+    }
+
+    /** Whether a menu slot is a filter slot (Sophisticated's), which holds a pattern rather than an item. */
+    default boolean isFilterSlot(AbstractContainerMenu menu, int index) {
+        return false;
+    }
+
+    /** Sets (or with an empty stack clears) a filter slot, here and on the server. False when it could not be done. */
+    default boolean setFilterSlot(AbstractContainerMenu menu, int slot, ItemStack pattern) {
+        return false;
+    }
+}

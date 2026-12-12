@@ -1,0 +1,99 @@
+plugins {
+    id 'fabric-loom'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    // cinematicchests-fabric-1.21.1-<version>.jar
+    archivesName = "${mod_id}-fabric-${minecraft_version}"
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+// the code shared with NeoForge is compiled into this jar too (and its mixins get their refmap here)
+sourceSets.main.java.srcDir rootProject.file('common/src/main/java')
+sourceSets.main.resources.srcDir rootProject.file('common/src/main/resources')
+
+repositories {
+    maven { url = "https://maven.parchmentmc.org" }
+    // Forge Config API Port
+    maven { url = "https://raw.githubusercontent.com/Fuzss/modresources/main/maven/" }
+    // Modrinth's Maven, used only for the dev-time test mods below
+    exclusiveContent {
+        forRepository { maven { url = "https://api.modrinth.com/maven" } }
+        filter { includeGroup "maven.modrinth" }
+    }
+}
+
+loom {
+    mixin {
+        // 1.21.1 is obfuscated in play: the mixins need a refmap
+        useLegacyMixinAp = true
+        defaultRefmapName = "${mod_id}.refmap.json"
+    }
+    runs {
+        client {
+            // its own game folder, beside NeoForge's run/
+            runDir = "../run-fabric"
+        }
+        server {
+            runDir = "../run-fabric-server"
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.layered {
+        officialMojangMappings()
+        parchment("org.parchmentmc.data:parchment-${parchment_minecraft_version}:${parchment_mappings_version}@zip")
+    }
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    // @Nullable (javax.annotation), as on NeoForge
+    compileOnly "com.google.code.findbugs:jsr305:3.0.2"
+    modImplementation "fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${forge_config_api_port_version}"
+
+    // Cinematic Interactions: compiled against, and loaded in runClient/runServer. Never bundled.
+    modCompileOnly files(rootProject.file(cinematic_fabric_jar))
+    modLocalRuntime files(rootProject.file(cinematic_fabric_jar))
+
+    // Modded storage to test against: dev runs only. -Pbare leaves them all out.
+    if (!project.hasProperty('bare')) {
+        modLocalRuntime "maven.modrinth:macaws-furniture:${fabric_macaws_furniture_version}"
+        modLocalRuntime "maven.modrinth:lootr:${fabric_lootr_version}"
+        modLocalRuntime "maven.modrinth:cloth-config:${fabric_cloth_config_version}"
+        modLocalRuntime "maven.modrinth:the-graveyard-fabric:${fabric_graveyard_version}"
+        modLocalRuntime "maven.modrinth:geckolib:${fabric_geckolib_version}"
+        modLocalRuntime "maven.modrinth:villagerstradingplus:${fabric_villagers_trading_plus_version}"
+        modLocalRuntime "maven.modrinth:farmers-delight-refabricated:${fabric_farmers_delight_version}"
+        // Inventory Profiles Next: sorts storage from the scenes (Fabric has neither Inventory Sorter nor Quark)
+        modLocalRuntime "maven.modrinth:inventory-profiles-next:${fabric_ipn_version}"
+        modLocalRuntime "maven.modrinth:libipn:${fabric_libipn_version}"
+        // from Fabric's Maven, not Modrinth: there it brings the Kotlin libraries it bundles into the dev run
+        modLocalRuntime "net.fabricmc:fabric-language-kotlin:${fabric_kotlin_version}"
+    }
+}
+
+processResources {
+    var replaceProperties = [
+            version                      : mod_version,
+            mod_id                       : mod_id,
+            mod_name                     : mod_name,
+            mod_license                  : mod_license,
+            minecraft_version            : minecraft_version,
+            fabric_loader_min            : fabric_loader_min,
+            forge_config_api_port_version: forge_config_api_port_version,
+    ]
+    inputs.properties replaceProperties
+    filesMatching("fabric.mod.json") {
+        expand replaceProperties
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}

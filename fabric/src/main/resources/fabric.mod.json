@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${version}",
+  "name": "${mod_name}",
+  "description": "An add-on for Cinematic Interactions: chests, trapped chests, ender chests, barrels and shulker boxes open as first-person scenes instead of a window, so moving between a chest and any other Cinematic Interactions station keeps the cinematic flow.",
+  "authors": ["GussiFruits"],
+  "contact": {
+    "sources": "https://github.com/GussiFruits/cinematic-chests",
+    "issues": "https://github.com/GussiFruits/cinematic-chests/issues"
+  },
+  "license": "${mod_license}",
+  "icon": "logo.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.cinematicchests.fabric.CinematicChestsFabric"],
+    "client": ["com.cinematicchests.fabric.CinematicChestsFabricClient"]
+  },
+  "mixins": ["${mod_id}.mixins.json", "${mod_id}.fabric.mixins.json"],
+  "depends": {
+    "fabricloader": ">=${fabric_loader_min}",
+    "minecraft": "${minecraft_version}",
+    "java": ">=21",
+    "fabric-api": "*",
+    "cinematic": ">=0.18.30 <0.19",
+    "forgeconfigapiport": ">=${forge_config_api_port_version}"
+  }
+}

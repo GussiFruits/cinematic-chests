@@ -16,10 +16,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Java 21 compiles the mod; Gradle itself runs on Java 25 (Fabric Loom needs it), the last one listed becomes JAVA_HOME
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: |
+            21
+            25
 
       - uses: gradle/actions/setup-gradle@v4
 
@@ -30,14 +33,19 @@ jobs:
           mkdir -p libs
           curl -fsSL -A "cinematicchests-ci" -o libs/cinematic-interactions-neoforge-1.21.1-0.18.30.jar \
             "https://www.curseforge.com/api/v1/mods/1743441/files/9345403/download"
+          curl -fsSL -A "cinematicchests-ci" -o libs/cinematic-interactions-fabric-1.21.1-0.18.30.jar \
+            "https://www.curseforge.com/api/v1/mods/1743441/files/9345417/download"
           echo "4a6bb18685bb8adbd2ee08a242b08088dbd5d9ddf0bf1c3d140269107ba4d7c5  libs/cinematic-interactions-neoforge-1.21.1-0.18.30.jar" | sha256sum -c -
+          echo "4684136f364494a4a50eae4eace58bd9a191474f9d4aa9a052245fe04b86fbc1  libs/cinematic-interactions-fabric-1.21.1-0.18.30.jar" | sha256sum -c -
 
       # -Pbare: the dev-only test mods are left out; the published jar never contains them anyway
       - name: Build
-        run: ./gradlew build -Pbare --no-configuration-cache
+        run: ./gradlew build -Pbare --no-configuration-cache -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64
 
       - uses: actions/upload-artifact@v4
         with:
-          name: cinematicchests-jar
-          path: build/libs/*.jar
+          name: cinematicchests-jars
+          path: |
+            neoforge/build/libs/*.jar
+            fabric/build/libs/*.jar
           if-no-files-found: error
