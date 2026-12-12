@@ -2,6 +2,16 @@
 
 Each release's notes are taken from its section here (`## <version>`) for the GitHub release and the CurseForge file.
 
+## Unreleased
+
+- **Fabric 1.21.11.**
+- **Macaw's Furniture is built in.** Its drawers, wardrobes, bookshelves, cupboards, counters and kitchen cabinets open in scenes,
+  worked from the side with their handles and doors, and their items show their fronts when stored.
+- Modded storage that opens only from a right-click with an item in hand (even an empty one) now opens in its scene.
+- `extraContainers` can turn a block's working side (`_back`, `_cw`, `_ccw`) and its item (`/N`) for models that face
+  another way than the block's facing.
+- Handles and knobs on a modded front no longer show through the slots.
+
 ## 0.2.0
 
 - **Fabric 1.21.1.** Cinematic Chests now runs on Fabric as well as NeoForge, with the same scenes, search, config files and

@@ -33,6 +33,10 @@ public final class StartupConfig {
                     "  barrel  - the items lie on its top (facing up) or sit on its front (facing sideways)",
                     "  shulker - a box whose lid lifts: the items sit in the opening",
                     "  front   - anything else: the items sit upright on its front face",
+                    "  coffin  - two blocks long, a lid that slides off: the items lie inside",
+                    "A front-worked shape can add _back, _cw or _ccw when the block's model faces another way than its facing:",
+                    "the opposite side, or the side a quarter turn clockwise or counter-clockwise (seen from above), as in \"somemod:*_drawer=front_cw\".",
+                    "If its item then shows the wrong side in a scene, add /N for the item's own quarter turns clockwise (\"=front_back/1\").",
                     "The block must open a container when right-clicked. Example: " + StorageBlocks.EXAMPLE_EXTRA)
             .defineListAllowEmpty("extraContainers", List.of(), () -> "modid:block=front", o -> o instanceof String);
 

@@ -34,7 +34,7 @@ If a later Sophisticated version changes something the upgrade support relies on
 Slots are laid out the way the block's own window lays them out, read from the menu's slot positions. A modded 12×9 chest looks like its window, not like a vanilla chest.
 
 - **Detected automatically:** blocks from any mod that extend vanilla's chest, ender chest, barrel or shulker box. They get the matching layout. For example, Woodworks' wooden chests, Quark's variant chests and Lootr's loot containers are detected.
-- **Built in:** Sophisticated Storage's chests, barrels and shulker boxes, in every tier, Farmer's Delight's cabinets, and The Graveyard's coffins and sarcophagi get scenes automatically whenever those mods are installed. Turn this off with `builtInSupport = false` in `config/cinematicchests-startup.toml`.
+- **Built in:** Sophisticated Storage's chests, barrels and shulker boxes, in every tier, Farmer's Delight's cabinets, The Graveyard's coffins and sarcophagi, and Macaw's Furniture's drawers, wardrobes, bookshelves, cupboards, counters and kitchen cabinets get scenes automatically whenever those mods are installed. Turn this off with `builtInSupport = false` in `config/cinematicchests-startup.toml`.
 - **Added by name:** list any other block in `config/cinematicchests-startup.toml`:
 
   ```toml
@@ -49,6 +49,12 @@ Slots are laid out the way the block's own window lays them out, read from the m
   | `barrel` | The items lie on its top (facing up) or sit on its front (facing sideways). |
   | `shulker` | A box whose lid lifts: the items sit in the opening. |
   | `front` | Anything else: the items sit upright on its front face. |
+  | `coffin` | Two blocks long with a lid that slides off: the items lie inside. |
+
+  Some mods' models face another way than their block's facing. Add `_back`, `_cw` or `_ccw` to the shape to work the
+  opposite side, or the side a quarter turn clockwise or counter-clockwise (seen from above): `somemod:*_drawer=front_cw`.
+  If the block's item then shows the wrong side in a scene, add `/N` for the item's own quarter turns clockwise:
+  `somemod:*_drawer=front_cw/2`.
 
 - **Turned off:** `excluded = ["modid:block"]` gives a block its normal window back. This works for vanilla blocks too.
 

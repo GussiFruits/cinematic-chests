@@ -2,6 +2,7 @@ package com.cinematicchests.client;
 
 import com.cinematicchests.ChestConfig;
 import com.cinematicchests.Storage;
+import com.cinematicchests.StorageBlocks;
 import com.cinematicchests.platform.ClientPlatform;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -258,7 +259,9 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
             }
             case TOP -> surfaces.add(new Surface(Vec3.atBottomCenterOf(pos).add(0, 1.003, 0), right(), forward(), up, 0.78, 0.7, true));
             // at most half a block tall: a big window (a modded 12x9) still fits in view below the inventory drawer at the top
-            case FACE -> surfaces.add(new Surface(Vec3.atCenterOf(pos).add(side().scale(0.503)), right(), up, side(), 0.8, 0.5, false));
+            // a modded front stands a little further out: handles and knobs stick out of some mods' models (Macaw's furniture)
+            case FACE -> surfaces.add(new Surface(Vec3.atCenterOf(pos).add(side().scale(shape == Storage.FRONT ? 0.51 : 0.503)), right(), up,
+                    side(), 0.8, 0.5, false));
             // in the gap that opens between the base (8 px) and the lifted lid (whose bottom rises to 12 px), upright, so the
             // contents sit in the opening of the box
             case FLOAT -> surfaces.add(new Surface(Vec3.atBottomCenterOf(pos).add(0, 10 / 16.0, 0).add(side().scale(0.503)), right(), up,
@@ -1407,11 +1410,11 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
             if (grid.at().lying()) {
                 // a stack is drawn as a small, untidy pile, which spreads wider than one item: smaller, to stay in its square
                 float scale = (float) (side2 * (stack.getCount() > 1 ? 0.84 : 1.05) / ItemPlacer.FLAT_SIZE) * grow;
-                ItemPlacer.render(pose, buffers, cam, stack, at, side, 977L + index * 31L, scale, FLAT_TILT, light);
+                ItemPlacer.render(pose, buffers, cam, stack, at, frontOf(stack, side), 977L + index * 31L, scale, FLAT_TILT, light);
             } else {
                 float size = (float) (side2 * (block ? 0.7 : 0.95)) * grow;
                 ItemPlacer.drawOriented(pose, buffers, cam, stack, at.add(grid.normal().scale(block ? size / 2 : 0.006)),
-                        ItemPlacer.lying(ItemPlacer.awayYaw(side), 90), size, light);
+                        ItemPlacer.lying(ItemPlacer.awayYaw(frontOf(stack, side)), 90), size, light);
             }
         }
     }
@@ -1821,6 +1824,19 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         return slotQuads;
     }
     *///?}
+
+    /**
+     * The side to turn a stack towards so that its front shows: a storage block whose model faces another way than vanilla's
+     * (see {@link StorageBlocks.Entry#itemTurn}) is turned that many quarter turns.
+     */
+    private static Direction frontOf(ItemStack stack, Direction side) {
+        if (!(stack.getItem() instanceof net.minecraft.world.item.BlockItem item)) return side;
+        StorageBlocks.Entry entry = StorageBlocks.get(item.getBlock().defaultBlockState());
+        Direction turned = side;
+        // turning the side the item is drawn towards one way turns the item itself the other way
+        for (int i = 0; entry != null && i < entry.itemTurn(); i++) turned = turned.getCounterClockWise();
+        return turned;
+    }
 
     /** Moves the GUI drawing to a label's spot, at the label's size, above the scene. */
     private static void pushLabel(GuiGraphics graphics, double x, double y, float scale) {

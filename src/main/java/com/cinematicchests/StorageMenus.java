@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.monster.piglin.PiglinAi;
 import net.minecraft.world.entity.player.Inventory;
@@ -15,6 +16,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.PlayerEnderChestContainer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
@@ -41,7 +43,20 @@ public final class StorageMenus {
         *///?} else {
         Vec3 at = Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.5));
         //?}
-        state.useWithoutItem(level, player, new BlockHitResult(at, face, pos, false));
+        BlockHitResult hit = new BlockHitResult(at, face, pos, false);
+        // as vanilla does: the block's use with what is in the hand (here nothing) comes first, and its empty-hand use only if
+        // that passes. Some blocks (Macaw's furniture) open their storage only from the first.
+        //? if >=1.21.11 {
+        /*if (state.useItemOn(ItemStack.EMPTY, level, player, InteractionHand.MAIN_HAND, hit)
+                instanceof net.minecraft.world.InteractionResult.TryEmptyHandInteraction) {
+            state.useWithoutItem(level, player, hit);
+        }
+        *///?} else {
+        if (state.useItemOn(ItemStack.EMPTY, level, player, InteractionHand.MAIN_HAND, hit)
+                == net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION) {
+            state.useWithoutItem(level, player, hit);
+        }
+        //?}
     }
 
     /** The horizontal face of the block that looks at the player. */

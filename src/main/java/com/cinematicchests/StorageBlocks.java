@@ -17,6 +17,7 @@ import net.minecraft.world.inventory.ShulkerBoxMenu;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.EnderChestBlock;
@@ -36,8 +37,25 @@ public final class StorageBlocks {
     /**
      * @param vanilla whether the server opens it with this add-on's own copy of vanilla's rules ({@link StorageMenus}); a modded
      *                block is opened by running its own right-click, so its mod's rules, extra data and statistics all apply
+     * @param turn    quarter turns clockwise (seen from above) from the side the block's facing names to the side it is worked
+     *                from: some mods' models face another way than their facing property (Macaw's furniture)
+     * @param itemTurn quarter turns clockwise that bring the front of the block's item model to where a vanilla model has its
+     *                front, so that the item shows its front in a scene
      */
-    public record Entry(Block block, Storage shape, boolean vanilla, ResourceLocation sceneId) {
+    public record Entry(Block block, Storage shape, boolean vanilla, ResourceLocation sceneId, int turn, int itemTurn) {
+        /** The sides the scene can be worked from. */
+        public List<Direction> sides(BlockState state) {
+            List<Direction> sides = shape.sides(state);
+            if (turn == 0) return sides;
+            List<Direction> turned = new ArrayList<>(sides.size());
+            for (Direction side : sides) {
+                Direction d = side;
+                for (int i = 0; i < turn; i++) d = d.getClockWise();
+                turned.add(d);
+            }
+            return turned;
+        }
+
         /** The menu class the scene expects. A modded block may open any menu, so it is accepted whatever it is. */
         public Class<? extends AbstractContainerMenu> menuClass() {
             if (!vanilla) return AbstractContainerMenu.class;
@@ -65,13 +83,13 @@ public final class StorageBlocks {
 
     private static void vanilla(Block block, Storage shape) {
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
-        ENTRIES.put(block, new Entry(block, shape, true, ResourceLocation.fromNamespaceAndPath(CinematicChests.MODID, id.getPath())));
+        ENTRIES.put(block, new Entry(block, shape, true, ResourceLocation.fromNamespaceAndPath(CinematicChests.MODID, id.getPath()), 0, 0));
     }
 
-    private static void modded(Block block, Storage shape) {
+    private static void modded(Block block, Storage shape, int turn, int itemTurn) {
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
         ENTRIES.put(block, new Entry(block, shape, false,
-                ResourceLocation.fromNamespaceAndPath(CinematicChests.MODID, id.getNamespace() + "/" + id.getPath())));
+                ResourceLocation.fromNamespaceAndPath(CinematicChests.MODID, id.getNamespace() + "/" + id.getPath()), turn, itemTurn));
     }
 
     private static void build() {
@@ -103,7 +121,7 @@ public final class StorageBlocks {
                         : block instanceof BarrelBlock ? Storage.BARREL
                         : null;
                 if (shape != null) {
-                    modded(block, shape);
+                    modded(block, shape, 0, 0);
                     found++;
                 }
             }
@@ -124,9 +142,28 @@ public final class StorageBlocks {
         for (String line : lines) {
             int eq = line.indexOf('=');
             Pattern pattern = idPattern(eq < 0 ? line : line.substring(0, eq));
-            Storage shape = eq < 0 ? Storage.FRONT : Storage.parse(line.substring(eq + 1));
+            String shapeText = eq < 0 ? "front" : line.substring(eq + 1).trim().toLowerCase(java.util.Locale.ROOT);
+            // "/N" after the shape: the item model's quarter turns, when they differ from the block's
+            int itemTurn = -1;
+            int slash = shapeText.indexOf('/');
+            if (slash >= 0) {
+                try {
+                    itemTurn = Math.floorMod(Integer.parseInt(shapeText.substring(slash + 1).trim()), 4);
+                } catch (NumberFormatException e) {
+                    shapeText = "";
+                }
+                if (!shapeText.isEmpty()) shapeText = shapeText.substring(0, slash);
+            }
+            // "front_back", "front_cw", "front_ccw": a front on another side than the block's facing names
+            int turn = 0;
+            if (shapeText.endsWith("_back")) turn = 2;
+            else if (shapeText.endsWith("_ccw")) turn = 3;
+            else if (shapeText.endsWith("_cw")) turn = 1;
+            if (turn != 0) shapeText = shapeText.substring(0, shapeText.lastIndexOf('_'));
+            if (itemTurn < 0) itemTurn = turn;
+            Storage shape = Storage.parse(shapeText);
             if (pattern == null || shape == null) {
-                CinematicChests.LOGGER.warn("[Cinematic Chests] extraContainers: can't read '{}' (expected modid:block=chest|barrel|shulker|front)", line);
+                CinematicChests.LOGGER.warn("[Cinematic Chests] extraContainers: can't read '{}' (expected modid:block=chest|barrel|shulker|front|coffin, optionally with _back, _cw or _ccw, and /N)", line);
                 continue;
             }
             int matched = 0;
@@ -138,7 +175,7 @@ public final class StorageBlocks {
                     CinematicChests.LOGGER.warn("[Cinematic Chests] extraContainers: '{}' is a vanilla block; only modded blocks can be added", id);
                 } else if (!matches(excluded, id)) {
                     // a listed shape overrides a detected one
-                    modded(block, shape);
+                    modded(block, shape, turn, itemTurn);
                     listed++;
                 }
             }
@@ -160,7 +197,9 @@ public final class StorageBlocks {
 
     private static List<String> describe() {
         return ENTRIES.values().stream().filter(e -> !e.vanilla())
-                .map(e -> BuiltInRegistries.BLOCK.getKey(e.block()) + "=" + e.shape().name().toLowerCase(java.util.Locale.ROOT)).toList();
+                .map(e -> BuiltInRegistries.BLOCK.getKey(e.block()) + "=" + e.shape().name().toLowerCase(java.util.Locale.ROOT)
+                        + (e.turn() == 0 ? "" : e.turn() == 2 ? "_back" : e.turn() == 1 ? "_cw" : "_ccw")
+                        + (e.itemTurn() == e.turn() ? "" : "/" + e.itemTurn())).toList();
     }
 
     /**
@@ -209,7 +248,7 @@ public final class StorageBlocks {
                     continue;
                 }
                 Storage shape = entry.shape();
-                AddonStations.Definition definition = new AddonStations.Definition(entry.sceneId(), blockId, entry.menuClass(), shape::sides);
+                AddonStations.Definition definition = new AddonStations.Definition(entry.sceneId(), blockId, entry.menuClass(), entry::sides);
                 byId.put(entry.sceneId(), definition);
                 byBlock.put(blockId, definition);
                 added++;
@@ -228,7 +267,13 @@ public final class StorageBlocks {
             // Farmer's Delight's cabinets: a door on the front, items standing on it
             "farmersdelight", List.of("farmersdelight:*_cabinet=front"),
             // Graveyard's coffins and its stone sarcophagus: two blocks long, the lid slides off, items lie inside
-            "graveyard", List.of("graveyard:*_coffin=coffin", "graveyard:sarcophagus=coffin"));
+            "graveyard", List.of("graveyard:*_coffin=coffin", "graveyard:sarcophagus=coffin"),
+            // Macaw's Furniture: drawers, wardrobes, bookshelves, cupboards, counters and kitchen cabinets, all opened from the front
+            // (its desks carry the same storage but never open it)
+            // their facing property names the back of counters and cabinets, and the left side of the rest
+            "mcwfurnitures", List.of("mcwfurnitures:*drawer=front_cw/2", "mcwfurnitures:*wardrobe=front_cw/2", "mcwfurnitures:*cupboard=front_cw/2",
+                    "mcwfurnitures:*bookshelf=front_cw/2",
+                    "mcwfurnitures:*counter=front_back/1", "mcwfurnitures:*kitchen_cabinet=front_back/2"));
 
     /** For the startup config's comments. */
     static final List<String> EXAMPLE_EXTRA = List.of("sophisticatedstorage:*chest=chest", "sophisticatedstorage:*barrel=barrel", "somemod:crate=front");
