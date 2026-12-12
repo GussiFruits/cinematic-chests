@@ -11,6 +11,9 @@ Each release's notes are taken from its section here (`## <version>`) for the Gi
   installed.
 - On Fabric, the Search and Sort keys only act in the scenes, so they don't take F from Swap Hands or the middle mouse button
   from Pick Block.
+- Storage opens from about where you stand: a scene no longer walks you round walls or from across the room. Past a couple
+  of blocks it says "Too far", and if the way there goes round something, "The way is blocked" (or the usual window
+  opens, as Cinematic Interactions' "When a station can't be reached" setting says).
 
 ## 0.1.5
 
