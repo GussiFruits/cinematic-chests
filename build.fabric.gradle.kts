@@ -37,8 +37,11 @@ dependencies {
     compileOnly("com.google.code.findbugs:jsr305:3.0.2")
 
     // Cinematic Interactions: compiled against, and loaded in the dev runs. Never bundled.
-    modCompileOnly(files(cinematicJar))
-    modLocalRuntime(files(cinematicJar))
+    // Only when its jar is in libs/: a build of other versions (CI downloads only the ones it builds) still configures this one.
+    if (cinematicJar.exists()) {
+        modCompileOnly(files(cinematicJar))
+        modLocalRuntime(files(cinematicJar))
+    }
 
     // Modded storage to test against: dev runs only. -Pbare leaves them all out.
     if (!project.hasProperty("bare")) {
