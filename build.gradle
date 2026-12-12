@@ -110,6 +110,10 @@ dependencies {
         modRuntimeOnly "maven.modrinth:quark:${quark_version}"
         modRuntimeOnly "maven.modrinth:zeta:${zeta_version}"
         modRuntimeOnly "maven.modrinth:farmers-delight:${farmers_delight_version}"
+        // The Graveyard (coffins and sarcophagi, built in), with what it needs
+        modRuntimeOnly "maven.modrinth:U1jdQuSf:${graveyard_version}"
+        modRuntimeOnly "maven.modrinth:geckolib:${geckolib_version}"
+        modRuntimeOnly "maven.modrinth:villagerstradingplus:${villagers_trading_plus_version}"
     }
 }
 
