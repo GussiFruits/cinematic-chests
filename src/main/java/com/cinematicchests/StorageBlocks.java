@@ -14,7 +14,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ShulkerBoxMenu;
-import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.core.Direction;
@@ -98,9 +97,11 @@ public final class StorageBlocks {
         vanilla(Blocks.TRAPPED_CHEST, Storage.CHEST);
         vanilla(Blocks.ENDER_CHEST, Storage.ENDER_CHEST);
         vanilla(Blocks.BARREL, Storage.BARREL);
-        vanilla(Blocks.SHULKER_BOX, Storage.SHULKER_BOX);
-        for (DyeColor color : DyeColor.values()) {
-            vanilla(ShulkerBoxBlock.getBlockByColor(color), Storage.SHULKER_BOX);
+        // the plain shulker box and its sixteen colours
+        for (Block block : BuiltInRegistries.BLOCK) {
+            if (block instanceof ShulkerBoxBlock && "minecraft".equals(BuiltInRegistries.BLOCK.getKey(block).getNamespace())) {
+                vanilla(block, Storage.SHULKER_BOX);
+            }
         }
 
         List<Pattern> excluded = new ArrayList<>();

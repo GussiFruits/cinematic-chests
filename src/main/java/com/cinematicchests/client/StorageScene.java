@@ -1815,7 +1815,11 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
             com.mojang.blaze3d.pipeline.RenderPipeline pipeline = com.mojang.blaze3d.pipeline.RenderPipeline
                     .builder(net.minecraft.client.renderer.RenderPipelines.DEBUG_FILLED_SNIPPET)
                     .withLocation(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("cinematicchests", "pipeline/slot_quads"))
+                    //? if >=26.1 {
+                    /^.withDepthStencilState(new com.mojang.blaze3d.pipeline.DepthStencilState(com.mojang.blaze3d.platform.CompareOp.LESS_THAN_OR_EQUAL, true))
+                    ^///?} else {
                     .withDepthWrite(true)
+                    //?}
                     .withCull(false)
                     .build();
             slotQuads = net.minecraft.client.renderer.rendertype.RenderType.create("cinematicchests_slot_quads",

@@ -4,7 +4,7 @@ Each release's notes are taken from its section here (`## <version>`) for the Gi
 
 ## Unreleased
 
-- **Fabric 1.21.11.**
+- **Fabric 1.21.11, 26.1.1, 26.1.2, 26.2 and 26.3.** Lootr and The Graveyard have no 26.1.1 build, so their storage opens in scenes from 26.1.2 on.
 - **Macaw's Furniture is built in.** Its drawers, wardrobes, bookshelves, cupboards, counters and kitchen cabinets open in scenes,
   worked from the side with their handles and doors, and their items show their fronts when stored.
 - Modded storage that opens only from a right-click with an item in hand (even an empty one) now opens in its scene.

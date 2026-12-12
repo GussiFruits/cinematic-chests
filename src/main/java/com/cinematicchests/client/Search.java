@@ -15,7 +15,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * Searching a storage from its scene, as Quark's chest search does in the window: a key opens a line to type in, and items that
@@ -31,7 +30,7 @@ public final class Search {
 
     /** The key that opens the search line: F by default, listed under Cinematic Chests. */
     static KeyMapping createKey() {
-        key = ClientPlatform.INSTANCE.screenKey("key.cinematicchests.search", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F,
+        key = ClientPlatform.INSTANCE.screenKey("key.cinematicchests.search", InputConstants.Type.KEYSYM, InputConstants.KEY_F,
                 "key.categories.cinematicchests");
         return key;
     }

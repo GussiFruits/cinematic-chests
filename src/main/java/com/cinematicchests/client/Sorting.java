@@ -11,7 +11,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.inventory.Slot;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * Sorting a storage from its scene. The key is Inventory Sorter's own "Sort" binding when that mod is installed (so it is
@@ -46,7 +45,7 @@ public final class Sorting {
         if (Platform.INSTANCE.isModLoaded(INVENTORY_SORTER)) {
             return null;
         }
-        own = ClientPlatform.INSTANCE.screenKey("key.cinematicchests.sort", InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_MIDDLE,
+        own = ClientPlatform.INSTANCE.screenKey("key.cinematicchests.sort", InputConstants.Type.MOUSE, InputConstants.MOUSE_BUTTON_MIDDLE,
                 "key.categories.cinematicchests");
         return own;
     }
@@ -94,7 +93,7 @@ public final class Sorting {
             return null;
         }
         if (!ClientPlatform.INSTANCE.hasModifier(key) && ClientPlatform.INSTANCE.boundKey(key).getType() == InputConstants.Type.MOUSE
-                && ClientPlatform.INSTANCE.boundKey(key).getValue() == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
+                && ClientPlatform.INSTANCE.boundKey(key).getValue() == InputConstants.MOUSE_BUTTON_MIDDLE) {
             return Component.literal("MMB");
         }
         return key.getTranslatedKeyMessage();
