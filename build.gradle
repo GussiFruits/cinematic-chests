@@ -85,7 +85,7 @@ dependencies {
     // both add-ons hook Cinematic Interactions' MenuActions, so they are tested side by side.
     if (!project.hasProperty('bare')) {
         localRuntime "maven.modrinth:woodworks:4.0.2"
-        localRuntime "maven.modrinth:blueprint:8.2.0"
+        localRuntime "maven.modrinth:blueprint:8.2.2"
         localRuntime "maven.modrinth:sophisticated-storage:${sophisticated_storage_version}"
         localRuntime "maven.modrinth:sophisticated-core:${sophisticated_core_version}"
         localRuntime "maven.modrinth:sophisticated-backpacks:${sophisticated_backpacks_version}"
@@ -103,6 +103,10 @@ dependencies {
         localRuntime "maven.modrinth:quark:${quark_version}"
         localRuntime "maven.modrinth:zeta:${zeta_version}"
         localRuntime "maven.modrinth:farmers-delight:${farmers_delight_version}"
+        // The Graveyard (coffins and sarcophagi, built in), with what it needs
+        localRuntime "maven.modrinth:the-graveyard-fabric:${graveyard_version}"
+        localRuntime "maven.modrinth:geckolib:${geckolib_version}"
+        localRuntime "maven.modrinth:villagerstradingplus:${villagers_trading_plus_version}"
     }
 }
 
