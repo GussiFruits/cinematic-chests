@@ -1,0 +1,188 @@
+# Properties for every build of the mod. A section applies to one Minecraft version (["1.21.1"]) or one version on one loader
+# ([fabric."1.21.1"]); the most specific wins. Read in the build scripts as sc.properties["..."].
+
+mod.id = "cinematicchests"
+mod.name = "Cinematic Chests"
+mod.version = "0.2.0"
+mod.group = "com.cinematicchests"
+mod.license = "MIT"
+
+# Cinematic Interactions (host mod). The jars live in libs/ because the mod is only on CurseForge; 0.18.30 is the version this
+# add-on is compiled and tested against. Capped to 0.18.x: this add-on patches its internals, which can change between releases.
+deps.cinematic = "0.18.30"
+deps.cinematic_range_neoforge = "[0.18.30,0.19)"
+deps.cinematic_range_forge = "[0.18.30,0.19)"
+deps.cinematic_range_fabric = ">=0.18.30 <0.19"
+
+# Fabric: the dev runs use the latest loader (the test mods need it); players need only what Cinematic Interactions needs
+deps.fabric_loader = "0.20.1"
+deps.fabric_loader_min = "0.16.14"
+loomx.loom_version = "1.20.1"
+
+
+["1.20.1"]
+mod.mc_compat_forge = "[1.20.1]"
+deps.parchment_minecraft = "1.20.1"
+deps.parchment_mappings = "2023.09.03"
+
+[forge."1.20.1"]
+deps.forge = "47.4.29"
+# The lowest Forge players need
+deps.forge_range = "[47.1,)"
+# Sophisticated (optional): compiled against Core; Storage and Backpacks are dev-run test mods only
+deps.sophisticated_core = "1.20.1-1.5.47.2523"
+deps.sophisticated_storage = "1.20.1-1.5.29.2277"
+deps.sophisticated_backpacks = "1.20.1-3.26.27.2293"
+deps.sophisticated_core_range = "[1.5.42,)"
+# Test mods (dev runs only; Modrinth version ids unless noted)
+test.woodworks = "3.0.2"
+test.blueprint = "7.1.5"
+test.macaws_furniture = "mvGf4LNK"
+test.inventory_sorter_file = "7188685"
+test.lootr = "mWTXC1ZX"
+test.quark = "DijQLauD"
+test.zeta = "mSER3jBI"
+test.farmers_delight = "SiIpcZzM"
+test.graveyard = "MSk4YVNp"
+test.geckolib = "l8N3pwg6"
+test.villagers_trading_plus = "TGuBx5Qt"
+
+["1.21.1"]
+mod.mc_compat_neoforge = "[1.21.1]"
+mod.mc_compat_fabric = "1.21.1"
+deps.parchment_minecraft = "1.21.1"
+deps.parchment_mappings = "2024.11.17"
+
+[neoforge."1.21.1"]
+deps.neoforge = "21.1.268"
+# The lowest NeoForge players need (Cinematic Interactions itself needs 21.1.200)
+deps.neoforge_range = "[21.1.200,)"
+# Sophisticated (optional): compiled against Core; Storage and Backpacks are dev-run test mods only
+deps.sophisticated_core = "1.21.1-1.5.49.2524"
+deps.sophisticated_storage = "1.21.1-1.6.28.2278"
+deps.sophisticated_backpacks = "1.21.1-3.26.27.2292"
+# Lowest Sophisticated Core the upgrade support was built for. No upper bound: a newer version that changed what this calls only
+# switches the upgrade support off (GuardedRack), so players are never locked out of launching.
+deps.sophisticated_core_range = "[1.5.39,)"
+# Test mods (dev runs only; Modrinth version ids unless noted)
+test.woodworks = "4.0.2"
+test.blueprint = "8.2.2"
+test.macaws_furniture = "Z5V3Ps7S"
+test.inventory_sorter_file = "7188660"
+test.lootr = "SPOrIzX8"
+test.quark = "PVhkl2hW"
+test.zeta = "K1ud4eOu"
+test.farmers_delight = "XTVZDOol"
+test.graveyard = "cA7hmRfp"
+test.geckolib = "k7D9pAsm"
+test.villagers_trading_plus = "6KPiLeG9"
+test.ipn = "vjuNnHLv"
+test.libipn = "BGe4KMlE"
+test.kotlin_for_forge = "9ZlVvei8"
+
+[fabric."1.21.1"]
+deps.fabric_api = "0.116.19+1.21.1"
+# Forge Config API Port: the same config files as on NeoForge (required on Fabric)
+deps.forge_config_api_port = "21.1.6"
+# Test mods (dev runs only; Modrinth version ids unless noted)
+test.macaws_furniture = "x2pXgG0s"
+test.lootr = "nar56EsW"
+test.cloth_config = "HpMb5wGb"
+test.graveyard = "rz35FP9e"
+test.geckolib = "RqHzSFlo"
+test.villagers_trading_plus = "jKzTxXCY"
+test.farmers_delight = "wbVXT4Ua"
+test.ipn = "h1db7jG7"
+test.libipn = "PSscYPRs"
+# from Fabric's Maven (a version number): there it brings the Kotlin libraries it bundles into the dev run
+test.fabric_kotlin = "1.14.4+kotlin.2.5.0"
+
+
+["1.21.11"]
+mod.mc_compat_fabric = "1.21.11"
+
+[fabric."1.21.11"]
+deps.fabric_api = "0.141.7+1.21.11"
+deps.forge_config_api_port = "21.11.1"
+# Test mods (dev runs only; Modrinth version ids unless noted)
+test.macaws_furniture = "xhmciaUD"
+test.lootr = "efKMR8nl"
+test.cloth_config = "xuX40TN5"
+test.graveyard = "6QPfcUMY"
+test.geckolib = "OUCukQHN"
+test.villagers_trading_plus = "FS5RnDZM"
+test.farmers_delight = "z70iEKnH"
+test.ipn = "YKjWPbto"
+test.libipn = "ByG214OZ"
+test.fabric_kotlin = "1.14.4+kotlin.2.5.0"
+
+["26.1.1"]
+mod.mc_compat_fabric = "26.1.1"
+
+[fabric."26.1.1"]
+deps.fabric_api = "0.155.4+26.1.2"
+deps.forge_config_api_port = "26.1.5"
+# Test mods (dev runs only; Modrinth version ids unless noted). Lootr and The Graveyard have no 26.1.1 build.
+test.macaws_furniture = "RZnGeGr0"
+test.cloth_config = "GFM8zh9J"
+test.farmers_delight = "4F2PeKzg"
+test.ipn = "lOBWkkzv"
+test.libipn = "94nbGWNs"
+test.fabric_kotlin = "1.14.4+kotlin.2.5.0"
+
+
+["26.1.2"]
+mod.mc_compat_fabric = "26.1.2"
+
+[fabric."26.1.2"]
+deps.fabric_api = "0.155.4+26.1.2"
+deps.forge_config_api_port = "26.1.5"
+# Test mods (dev runs only; Modrinth version ids unless noted)
+test.macaws_furniture = "RZnGeGr0"
+test.lootr = "RjolbdhC"
+test.cloth_config = "GFM8zh9J"
+test.graveyard = "TV0S59cn"
+test.geckolib = "rZnYqWVd"
+test.villagers_trading_plus = "BPIZleTv"
+test.farmers_delight = "4F2PeKzg"
+test.ipn = "lOBWkkzv"
+test.libipn = "94nbGWNs"
+test.fabric_kotlin = "1.14.4+kotlin.2.5.0"
+
+
+["26.2"]
+mod.mc_compat_fabric = "26.2"
+
+[fabric."26.2"]
+deps.fabric_api = "0.161.1+26.2"
+deps.forge_config_api_port = "26.2.1"
+# Test mods (dev runs only; Modrinth version ids unless noted)
+test.macaws_furniture = "ptL25rVF"
+test.lootr = "HegkPUoM"
+test.cloth_config = "Nv3xnWXd"
+test.graveyard = "bBdiRIik"
+test.geckolib = "615kmd6B"
+test.villagers_trading_plus = "MihnKU4J"
+test.farmers_delight = "J6sAZl6u"
+test.ipn = "oQFRysLk"
+test.libipn = "gCGiN7gp"
+test.fabric_kotlin = "1.14.4+kotlin.2.5.0"
+
+
+["26.3"]
+mod.mc_compat_fabric = "26.3"
+
+[fabric."26.3"]
+deps.fabric_api = "0.169.0+26.3"
+deps.forge_config_api_port = "26.3.1"
+# Test mods (dev runs only; Modrinth version ids unless noted)
+test.macaws_furniture = "8Z6HSCVW"
+test.lootr = "gVwn7m2v"
+test.cloth_config = "x10ElkQ0"
+test.graveyard = "yeFv1Dnk"
+test.geckolib = "kSxHvs99"
+test.villagers_trading_plus = "uut3GStm"
+test.farmers_delight = "pHFuMCEs"
+test.ipn = "y8vT21Sb"
+test.libipn = "aKBFonyQ"
+test.fabric_kotlin = "1.14.4+kotlin.2.5.0"

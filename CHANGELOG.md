@@ -2,18 +2,31 @@
 
 Each release's notes are taken from its section here (`## <version>`) for the GitHub release and the CurseForge file.
 
+## Unreleased
+
+- **Fabric 1.21.11, 26.1.1, 26.1.2, 26.2 and 26.3.** Lootr and The Graveyard have no 26.1.1 build, so their storage opens in scenes from 26.1.2 on.
+
 ## 0.2.0
 
-- **Fabric 1.21.1.** Cinematic Chests now runs on Fabric as well as NeoForge, with the same scenes, search, config files and
-  modded storage support where those mods exist on Fabric: Lootr, Macaw's Furniture, The Graveyard and Farmer's Delight
+- **One mod for every loader.** NeoForge 1.21.1, Fabric 1.21.1 and Forge 1.20.1 are now built from the same source and
+  released together, with the same version and the same features.
+- **Fabric 1.21.1.** Cinematic Chests now runs on Fabric as well, with the same scenes, search, config files and modded
+  storage support where those mods exist on Fabric: Lootr, Macaw's Furniture, The Graveyard and Farmer's Delight
   Refabricated. It needs Fabric API and Forge Config API Port.
 - **Inventory Profiles Next** sorts storage from the scenes, on Fabric and NeoForge, when Inventory Sorter and Quark aren't
   installed.
-- On Fabric, the Search and Sort keys only act in the scenes, so they don't take F from Swap Hands or the middle mouse button
-  from Pick Block.
+- **Macaw's Furniture is built in.** Its drawers, wardrobes, bookshelves, cupboards, counters and kitchen cabinets open in
+  scenes, worked from the side with their handles and doors, and their items show their fronts when stored.
 - Storage opens from about where you stand: a scene no longer walks you round walls or from across the room. Past a couple
   of blocks it says "Too far", and if the way there goes round something, "The way is blocked" (or the usual window
   opens, as Cinematic Interactions' "When a station can't be reached" setting says).
+- Modded storage that opens only from a right-click with an item in hand (even an empty one), or that won't open while you
+  hold its own item, now opens in its scene.
+- `extraContainers` can turn a block's working side (`_back`, `_cw`, `_ccw`) and its item (`/N`) for models that face
+  another way than the block's facing.
+- Handles and knobs on a modded front no longer show through the slots.
+- On Fabric, the Search and Sort keys only act in the scenes, so they don't take F from Swap Hands or the middle mouse button
+  from Pick Block.
 
 ## 0.1.5
 

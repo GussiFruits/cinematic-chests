@@ -6,16 +6,15 @@ An add-on for [Cinematic Interactions](https://www.curseforge.com/minecraft/mc-m
 
 ## Install
 
-Put the jar for your loader on **both client and server** next to Cinematic Interactions **0.18.x** (0.18.30 or newer), for Minecraft 1.21.1:
+Put the jar for your loader and Minecraft version on **both client and server** next to Cinematic Interactions **0.18.x** (0.18.30 or newer):
 
-- **NeoForge:** NeoForge 21.1.200 or newer.
-- **Fabric:** Fabric API and [Forge Config API Port](https://modrinth.com/mod/forge-config-api-port) (for the config files, the same as on NeoForge).
-
-The Forge 1.20.1 version lives on the `forge-1.20.1` branch.
+- **NeoForge 1.21.1:** NeoForge 21.1.200 or newer.
+- **Fabric 1.21.1:** Fabric API and [Forge Config API Port](https://modrinth.com/mod/forge-config-api-port) (for the config files, the same as on NeoForge).
+- **Forge 1.20.1:** Forge 47.1 or newer.
 
 Support for other mods turns on only when they are installed. Sophisticated Storage is an optional dependency: version 1.5.39 or newer of Sophisticated Core. Inventory Sorter (cpw's), Quark and Inventory Profiles Next are optional too: with any of them, other storage can be sorted from its scene, and with Quark the scene search matches the way its chest search does.
 
-Sophisticated Storage, Inventory Sorter and Quark aren't on Fabric, so their support is NeoForge-only. On Fabric, the scene search matches names, ids, `#tags`, `$tooltips` and `@mods` itself.
+Sophisticated Storage, Inventory Sorter and Quark aren't on Fabric, so their support is on NeoForge and Forge only. On Fabric, the scene search matches names, ids, `#tags`, `$tooltips` and `@mods` itself.
 
 If a later Sophisticated version changes something the upgrade support relies on, that support switches itself off with one warning in the log. Storage scenes keep working.
 
@@ -34,7 +33,7 @@ If a later Sophisticated version changes something the upgrade support relies on
 Slots are laid out the way the block's own window lays them out, read from the menu's slot positions. A modded 12×9 chest looks like its window, not like a vanilla chest.
 
 - **Detected automatically:** blocks from any mod that extend vanilla's chest, ender chest, barrel or shulker box. They get the matching layout. For example, Woodworks' wooden chests, Quark's variant chests and Lootr's loot containers are detected.
-- **Built in:** Sophisticated Storage's chests, barrels and shulker boxes, in every tier, Farmer's Delight's cabinets, and The Graveyard's coffins and sarcophagi get scenes automatically whenever those mods are installed. Turn this off with `builtInSupport = false` in `config/cinematicchests-startup.toml`.
+- **Built in:** Sophisticated Storage's chests, barrels and shulker boxes, in every tier, Farmer's Delight's cabinets, The Graveyard's coffins and sarcophagi, and Macaw's Furniture's drawers, wardrobes, bookshelves, cupboards, counters and kitchen cabinets get scenes automatically whenever those mods are installed. Turn this off with `builtInSupport = false` in `config/cinematicchests-startup.toml`.
 - **Added by name:** list any other block in `config/cinematicchests-startup.toml`:
 
   ```toml
@@ -49,6 +48,12 @@ Slots are laid out the way the block's own window lays them out, read from the m
   | `barrel` | The items lie on its top (facing up) or sit on its front (facing sideways). |
   | `shulker` | A box whose lid lifts: the items sit in the opening. |
   | `front` | Anything else: the items sit upright on its front face. |
+  | `coffin` | Two blocks long with a lid that slides off: the items lie inside. |
+
+  Some mods' models face another way than their block's facing. Add `_back`, `_cw` or `_ccw` to the shape to work the
+  opposite side, or the side a quarter turn clockwise or counter-clockwise (seen from above): `somemod:*_drawer=front_cw`.
+  If the block's item then shows the wrong side in a scene, add `/N` for the item's own quarter turns clockwise:
+  `somemod:*_drawer=front_cw/2`.
 
 - **Turned off:** `excluded = ["modid:block"]` gives a block its normal window back. This works for vanilla blocks too.
 
@@ -154,16 +159,19 @@ These mixins target Cinematic Interactions internals, which are not a stable API
 
 ## Building
 
-The code both loaders share is in `common/`; each loader's own code and build are in `neoforge/` and `fabric/`, and each compiles the shared code into its own jar. The shared code reaches the loader through `Platform` and `ClientPlatform` (one implementation per loader, found as a service).
+All versions are built from one source tree with [Stonecutter](https://github.com/stonecutter-versioning/stonecutter): each Minecraft version and loader is a build in `versions/<minecraft>-<loader>/`, and code for only some of them is marked with `//? if ...` comments (`//? if fabric {`, `//? if >=1.21.11 {`). The source in the repository is written for `1.21.1-neoforge`; switching the active version (`./gradlew "Set active project to 1.21.1-fabric"`) rewrites those comments so an editor sees that version's code. Switch back before committing. Settings per version and loader are in `stonecutter.properties.toml`. The shared code reaches the loader through `Platform` and `ClientPlatform`.
 
 ```
-./gradlew build                 # neoforge/build/libs/ and fabric/build/libs/cinematicchests-<loader>-1.21.1-<version>.jar
-./gradlew :neoforge:runClient   # NeoForge dev client (game folder run/)
-./gradlew :fabric:runClient     # Fabric dev client (game folder run-fabric/)
+./gradlew build                              # every version: versions/<minecraft>-<loader>/build/libs/
+./gradlew :1.21.1-neoforge:runClient          # NeoForge dev client (game folder run/)
+./gradlew :1.21.1-fabric:runClient            # Fabric dev client (game folder run-fabric/)
+./gradlew :1.20.1-forge:runClient             # Forge dev client (game folder run-forge/)
 ```
 
 NeoForge dev runs also load Woodworks, Sophisticated Storage, and Sophisticated Backpacks with its own Cinematic Interactions add-on (`libs/dev/`), Macaw's Furniture, Inventory Sorter, Lootr, Quark, Farmer's Delight and The Graveyard (with GeckoLib and Villagers Trading Plus) to test modded containers. `-PnoInventorySorter` leaves Inventory Sorter out, to test sorting through Quark; `-Pipn` swaps Inventory Sorter and Quark for Inventory Profiles Next. That add-on patches the same base-mod code as this one. Their scenes are set up in `run/config/cinematicchests-startup.toml`.
 
+Forge dev runs load the same as NeoForge's, without Inventory Profiles Next and the Sophisticated Backpacks add-on.
+
 Fabric dev runs load Macaw's Furniture, Lootr (with Cloth Config), The Graveyard (with GeckoLib and Villagers Trading Plus), Farmer's Delight Refabricated and Inventory Profiles Next. `-Pbare` leaves the test mods out on either loader.
 
-`libs/` holds the official Cinematic Interactions 0.18.30 jars from CurseForge (NeoForge file 9345403, Fabric file 9345417). The mod isn't on any Maven repository.
+`libs/` holds the official Cinematic Interactions 0.18.30 jars from CurseForge (Forge 1.20.1 file 9345399, NeoForge file 9345403, Fabric file 9345417). The mod isn't on any Maven repository.
