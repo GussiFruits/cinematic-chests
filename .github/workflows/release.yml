@@ -14,6 +14,9 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    # The 'release' environment (Settings → Environments) can hold the job with a wait timer, to publish a set time after the tag
+    # is pushed; with no timer it runs at once.
+    environment: release
     env:
       CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
       MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
