@@ -2,13 +2,20 @@
 
 [![Build](https://github.com/GussiFruits/cinematic-chests/actions/workflows/build.yml/badge.svg)](https://github.com/GussiFruits/cinematic-chests/actions/workflows/build.yml)
 
-An add-on for [Cinematic Interactions](https://www.curseforge.com/minecraft/mc-mods/cinematic-interactions) (NeoForge 1.21.1). Chests, trapped chests, ender chests, barrels and shulker boxes open as first-person scenes instead of a window. You can move from a chest to a crafting table, furnace or any other station, and back, without leaving the cinematic view.
+An add-on for [Cinematic Interactions](https://www.curseforge.com/minecraft/mc-mods/cinematic-interactions) (NeoForge and Fabric 1.21.1, Forge 1.20.1). Chests, trapped chests, ender chests, barrels and shulker boxes open as first-person scenes instead of a window. You can move from a chest to a crafting table, furnace or any other station, and back, without leaving the cinematic view.
 
 ## Install
 
-Put the jar on **both client and server** next to Cinematic Interactions **0.18.x** (0.18.30 or newer) and NeoForge 21.1.200 or newer, for Minecraft 1.21.1.
+Put the jar for your loader on **both client and server** next to Cinematic Interactions **0.18.x** (0.18.30 or newer), for Minecraft 1.21.1:
 
-Nothing else is required. Support for other mods turns on only when they are installed. Sophisticated Storage is an optional dependency: version 1.5.39 or newer of Sophisticated Core. Inventory Sorter (cpw's) and Quark are optional too: with either, other storage can be sorted from its scene, and with Quark the scene search matches the way its chest search does.
+- **NeoForge:** NeoForge 21.1.200 or newer.
+- **Fabric:** Fabric API and [Forge Config API Port](https://modrinth.com/mod/forge-config-api-port) (for the config files, the same as on NeoForge).
+
+The Forge 1.20.1 version lives on the `forge-1.20.1` branch.
+
+Support for other mods turns on only when they are installed. Sophisticated Storage is an optional dependency: version 1.5.39 or newer of Sophisticated Core. Inventory Sorter (cpw's), Quark and Inventory Profiles Next are optional too: with any of them, other storage can be sorted from its scene, and with Quark the scene search matches the way its chest search does.
+
+Sophisticated Storage, Inventory Sorter and Quark aren't on Fabric, so their support is NeoForge-only. On Fabric, the scene search matches names, ids, `#tags`, `$tooltips` and `@mods` itself.
 
 If a later Sophisticated version changes something the upgrade support relies on, that support switches itself off with one warning in the log. Storage scenes keep working.
 
@@ -108,7 +115,7 @@ The Sophisticated-specific code (`client/compat/`) is only loaded when the mod i
 | Right-click | Take half, or put down one |
 | Shift-click | Move a stack to the other side |
 | Q over a slot | Drop one item; Ctrl+Q drops the stack |
-| Sort key (middle mouse by default) | Sort the storage: Sophisticated Storage its own way, other storage through Inventory Sorter, or Quark, when installed. It's Inventory Sorter's *Sort* binding when that mod is installed, otherwise this add-on's own *Sort storage* binding. |
+| Sort key (middle mouse by default) | Sort the storage: Sophisticated Storage its own way, other storage through Inventory Sorter, Quark or Inventory Profiles Next, when installed. It's Inventory Sorter's *Sort* binding when that mod is installed, otherwise this add-on's own *Sort storage* binding. |
 | Search key (F by default) | Search the storage: type, and what doesn't match dims. Enter keeps the search, Esc clears it. `#tag` searches tags, `$text` tooltips, `@mod` a mod's items; with Quark installed, plain text matches as its chest search does. |
 | Shift-click in the inventory drawer | Move a stack into the chest |
 | Sneak + right-click with an empty hand | Open the normal window |
@@ -147,11 +154,16 @@ These mixins target Cinematic Interactions internals, which are not a stable API
 
 ## Building
 
+The code both loaders share is in `common/`; each loader's own code and build are in `neoforge/` and `fabric/`, and each compiles the shared code into its own jar. The shared code reaches the loader through `Platform` and `ClientPlatform` (one implementation per loader, found as a service).
+
 ```
-./gradlew build      # build/libs/cinematicchests-<version>.jar
-./gradlew runClient  # dev client with Cinematic Interactions from libs/
+./gradlew build                 # neoforge/build/libs/ and fabric/build/libs/cinematicchests-<loader>-1.21.1-<version>.jar
+./gradlew :neoforge:runClient   # NeoForge dev client (game folder run/)
+./gradlew :fabric:runClient     # Fabric dev client (game folder run-fabric/)
 ```
 
-Dev runs also load Woodworks, Sophisticated Storage, and Sophisticated Backpacks with its own Cinematic Interactions add-on (`libs/dev/`), Macaw's Furniture, Inventory Sorter, Lootr, Quark, Farmer's Delight and The Graveyard (with GeckoLib and Villagers Trading Plus) to test modded containers. `-PnoInventorySorter` leaves Inventory Sorter out, to test sorting through Quark. That add-on patches the same base-mod code as this one. Their scenes are set up in `run/config/cinematicchests-startup.toml`.
+NeoForge dev runs also load Woodworks, Sophisticated Storage, and Sophisticated Backpacks with its own Cinematic Interactions add-on (`libs/dev/`), Macaw's Furniture, Inventory Sorter, Lootr, Quark, Farmer's Delight and The Graveyard (with GeckoLib and Villagers Trading Plus) to test modded containers. `-PnoInventorySorter` leaves Inventory Sorter out, to test sorting through Quark; `-Pipn` swaps Inventory Sorter and Quark for Inventory Profiles Next. That add-on patches the same base-mod code as this one. Their scenes are set up in `run/config/cinematicchests-startup.toml`.
 
-`libs/` holds the official Cinematic Interactions 0.18.30 jar from CurseForge (file 9345403). The mod isn't on any Maven repository.
+Fabric dev runs load Macaw's Furniture, Lootr (with Cloth Config), The Graveyard (with GeckoLib and Villagers Trading Plus), Farmer's Delight Refabricated and Inventory Profiles Next. `-Pbare` leaves the test mods out on either loader.
+
+`libs/` holds the official Cinematic Interactions 0.18.30 jars from CurseForge (NeoForge file 9345403, Fabric file 9345417). The mod isn't on any Maven repository.

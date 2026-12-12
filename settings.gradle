@@ -1,9 +1,16 @@
 pluginManagement {
     repositories {
         gradlePluginPortal()
+        maven { url = "https://maven.fabricmc.net/" }
+        maven { url = "https://maven.neoforged.net/releases" }
     }
 }
 
 plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
+
+rootProject.name = 'cinematicchests'
+
+// common/ holds the code both loaders share (compiled into each loader's jar); neoforge/ and fabric/ hold each loader's own
+include 'neoforge', 'fabric'

@@ -2,6 +2,16 @@
 
 Each release's notes are taken from its section here (`## <version>`) for the GitHub release and the CurseForge file.
 
+## 0.2.0
+
+- **Fabric 1.21.1.** Cinematic Chests now runs on Fabric as well as NeoForge, with the same scenes, search, config files and
+  modded storage support where those mods exist on Fabric: Lootr, Macaw's Furniture, The Graveyard and Farmer's Delight
+  Refabricated. It needs Fabric API and Forge Config API Port.
+- **Inventory Profiles Next** sorts storage from the scenes, on Fabric and NeoForge, when Inventory Sorter and Quark aren't
+  installed.
+- On Fabric, the Search and Sort keys only act in the scenes, so they don't take F from Swap Hands or the middle mouse button
+  from Pick Block.
+
 ## 0.1.5
 
 - **Graveyard coffins and sarcophagi are built in.** Work them from either long side: the lid slides off and the items lie
