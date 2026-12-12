@@ -1815,7 +1815,10 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
             com.mojang.blaze3d.pipeline.RenderPipeline pipeline = com.mojang.blaze3d.pipeline.RenderPipeline
                     .builder(net.minecraft.client.renderer.RenderPipelines.DEBUG_FILLED_SNIPPET)
                     .withLocation(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("cinematicchests", "pipeline/slot_quads"))
-                    //? if >=26.1 {
+                    // from 26.2 depth is reversed, nearer being greater
+                    //? if >=26.2 {
+                    /^.withDepthStencilState(new com.mojang.blaze3d.pipeline.DepthStencilState(com.mojang.blaze3d.platform.CompareOp.GREATER_THAN_OR_EQUAL, true))
+                    ^///?} else if >=26.1 {
                     /^.withDepthStencilState(new com.mojang.blaze3d.pipeline.DepthStencilState(com.mojang.blaze3d.platform.CompareOp.LESS_THAN_OR_EQUAL, true))
                     ^///?} else {
                     .withDepthWrite(true)
