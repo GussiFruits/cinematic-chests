@@ -46,8 +46,7 @@ jobs:
       # The released versions only (the later ones are built once their Cinematic Interactions jars are downloaded here too).
       # -Pbare: the dev-only test mods are left out; the published jar never contains them anyway
       - name: Build
-        run: ./gradlew :1.20.1-forge:build :1.21.1-neoforge:build :1.21.1-fabric:build -Pbare --no-configuration-cache \
-          -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64
+        run: ./gradlew :1.20.1-forge:build :1.21.1-neoforge:build :1.21.1-fabric:build -Pbare --no-configuration-cache -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64
 
       - uses: actions/upload-artifact@v4
         with:

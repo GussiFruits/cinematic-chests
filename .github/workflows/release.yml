@@ -57,8 +57,7 @@ jobs:
           echo "4684136f364494a4a50eae4eace58bd9a191474f9d4aa9a052245fe04b86fbc1  libs/cinematic-interactions-fabric-1.21.1-0.18.30.jar" | sha256sum -c -
 
       - name: Build
-        run: ./gradlew :1.20.1-forge:build :1.21.1-neoforge:build :1.21.1-fabric:build -Pbare --no-configuration-cache \
-          -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64
+        run: ./gradlew :1.20.1-forge:build :1.21.1-neoforge:build :1.21.1-fabric:build -Pbare --no-configuration-cache -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64
 
       - name: Release notes from CHANGELOG.md
         run: |
