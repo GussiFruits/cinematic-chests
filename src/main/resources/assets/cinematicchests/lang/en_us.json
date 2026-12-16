@@ -1,4 +1,6 @@
 {
+  "cinematicchests.backpack.airborne": "Can't open your backpack in the air",
+  "cinematicchests.hint.pages": "Scroll / ← → turn page",
   "cinematicchests.hint": "LMB take / put  ·  RMB half / one  ·  Shift to inventory  ·  Q drop  ·  Esc step back",
   "cinematicchests.hint.sort": "LMB take / put  ·  RMB half / one  ·  %s sort  ·  Shift to inventory  ·  Q drop  ·  Esc step back",
   "cinematicchests.hint.search": "LMB take / put  ·  RMB half / one  ·  %s search  ·  Shift to inventory  ·  Q drop  ·  Esc step back",

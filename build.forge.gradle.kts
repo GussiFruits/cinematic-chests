@@ -83,6 +83,7 @@ dependencies {
     // The Sophisticated support compiles against Sophisticated Core; it is only loaded when that mod is installed, so the
     // published jar works without it (an optional dependency).
     modCompileOnly("maven.modrinth:sophisticated-core:${prop("deps.sophisticated_core")}")
+    modCompileOnly("maven.modrinth:sophisticated-backpacks:${prop("deps.sophisticated_backpacks")}")
 
     // Modded storage to test against: dev runs only, never a dependency of the published jar. -Pbare leaves them all out.
     // -PnoInventorySorter leaves Inventory Sorter out, to test sorting through Quark.
@@ -103,6 +104,10 @@ dependencies {
         // The Graveyard (coffins and sarcophagi, built in), with what it needs
         modRuntimeOnly("maven.modrinth:U1jdQuSf:${prop("test.graveyard")}")
         modRuntimeOnly("maven.modrinth:geckolib:${prop("test.geckolib")}")
+        // Mebahel's Draugr chest: a GeckoLib chest whose half-open lid hangs over where a chest's slots lie
+        modRuntimeOnly("maven.modrinth:JGgAstX9:${prop("test.draugr")}")
+        modRuntimeOnly("maven.modrinth:7PmL8Hql:${prop("test.mebahels_api")}")
+        modRuntimeOnly("maven.modrinth:HZwC68Ys:${prop("test.mebahels_core")}")
         modRuntimeOnly("maven.modrinth:villagerstradingplus:${prop("test.villagers_trading_plus")}")
     }
 }

@@ -22,6 +22,8 @@ public enum Storage {
     SHULKER_BOX,
     /** Any other block: the items sit upright on its front face. */
     FRONT,
+    /** Worked from its front, the items lie on its top, however tall it is (Sophisticated Backpacks' placed backpacks). */
+    TOP,
     /**
      * A box two blocks long lying flat (Graveyard's coffins and sarcophagi): worked from a long side, its items lie on its floor
      * in two halves, as in a double chest. Its other half is found through its own part and facing properties.
@@ -33,7 +35,7 @@ public enum Storage {
     /** The sides the player may work from; empty leaves the block its normal window. Read from the block's own properties. */
     public List<Direction> sides(BlockState state) {
         return switch (this) {
-            case CHEST, ENDER_CHEST, FRONT -> {
+            case CHEST, ENDER_CHEST, FRONT, TOP -> {
                 if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
                     yield List.of(state.getValue(BlockStateProperties.HORIZONTAL_FACING));
                 }
@@ -73,7 +75,7 @@ public enum Storage {
         return null;
     }
 
-    /** A shape named in the config: chest, ender_chest, barrel, shulker (or shulker_box), front (or panel), coffin. */
+    /** A shape named in the config: chest, ender_chest, barrel, shulker (or shulker_box), front (or panel), top, coffin. */
     @Nullable
     public static Storage parse(String name) {
         return switch (name.trim().toLowerCase(Locale.ROOT)) {
@@ -82,6 +84,7 @@ public enum Storage {
             case "barrel" -> BARREL;
             case "shulker", "shulker_box" -> SHULKER_BOX;
             case "front", "panel" -> FRONT;
+            case "top" -> TOP;
             case "coffin", "sarcophagus" -> COFFIN;
             default -> null;
         };

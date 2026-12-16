@@ -5,6 +5,18 @@ Each release's notes are taken from its section here (`## <version>`) for the Gi
 ## Unreleased
 
 - **Fabric 1.21.11, 26.1.1, 26.1.2, 26.2 and 26.3.** Lootr and The Graveyard have no 26.1.1 build, so their storage opens in scenes from 26.1.2 on.
+- **Pages for big storage.** Storage bigger than the vanilla chest it looks like is shown a chest at a time, in rows of 9:
+  three rows on a single chest or barrel, three on each half of a double chest. Turn pages with the arrows beside the slots,
+  the scroll wheel, or the arrow and Page Up/Down keys. A search turns to the page with the most of what it finds, and an
+  arrow turns green when there are more that way.
+- **Bigger slots.** Slots and their items are laid out wider than the block, so they are easier to see and hit.
+- **Sophisticated Backpacks.** Placed backpacks open in scenes, worked from their front with the items lying on top of the
+  bag. The backpack key sets your worn backpack down in front of you and opens it the same way; when you are done it goes back
+  where it was. It can't be opened in the air; where there's no room to set it down (or in water, on a ladder, riding), the
+  key opens its normal window. Turn this off with `wornBackpacks` in the client config.
+- **Mebahel's Draugr chests** are built in: their items stand at the chest's front, where the half-open lid no longer hides
+  them.
+- `extraContainers` has a new shape, `top`: worked from the front, the items lie on the block's top, however tall it is.
 
 ## 0.2.0
 
