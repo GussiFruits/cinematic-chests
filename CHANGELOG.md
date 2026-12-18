@@ -11,9 +11,11 @@ Each release's notes are taken from its section here (`## <version>`) for the Gi
   arrow turns green when there are more that way.
 - **Bigger slots.** Slots and their items are laid out wider than the block, so they are easier to see and hit.
 - **Sophisticated Backpacks.** Placed backpacks open in scenes, worked from their front with the items lying on top of the
-  bag. The backpack key sets your worn backpack down in front of you and opens it the same way; when you are done it goes back
-  where it was. It can't be opened in the air; where there's no room to set it down (or in water, on a ladder, riding), the
-  key opens its normal window. Turn this off with `wornBackpacks` in the client config.
+  bag. The backpack key sets your worn backpack down beside you (in front where there's room, or a step below) and opens it
+  the same way; when you are done it goes back where it was. It can't be opened in the air, and where there's no room to set
+  it down you're told so; in water, on a ladder or riding, the key opens its normal window. A backpack with a sleeping bag
+  upgrade keeps its items above the rolled bag, and the rolled bag can still be clicked to sleep in. Turn this off with
+  `wornBackpacks` in the client config.
 - **Mebahel's Draugr chests** are built in: their items stand at the chest's front, where the half-open lid no longer hides
   them.
 - `extraContainers` has a new shape, `top`: worked from the front, the items lie on the block's top, however tall it is.

@@ -32,15 +32,17 @@ public final class BackpackPayloads {
             if (!(context.player() instanceof ServerPlayer player)) return;
             BlockPos pos = net.neoforged.fml.ModList.get().isLoaded("sophisticatedbackpacks")
                     ? com.cinematicchests.compat.WornBackpacks.putDown(player) : null;
-            PacketDistributor.sendToPlayer(player, new SetDown(Optional.ofNullable(pos)));
+            boolean noRoom = pos == null && net.neoforged.fml.ModList.get().isLoaded("sophisticatedbackpacks")
+                    && com.cinematicchests.compat.WornBackpacks.noRoom;
+            PacketDistributor.sendToPlayer(player, new SetDown(Optional.ofNullable(pos), noRoom));
         }
     }
 
-    /** Where the bag was set down; empty when it wasn't. */
-    public record SetDown(Optional<BlockPos> pos) implements CustomPacketPayload {
+    /** Where the bag was set down; empty when it wasn't, and then whether that was for want of room. */
+    public record SetDown(Optional<BlockPos> pos, boolean noRoom) implements CustomPacketPayload {
         public static final Type<SetDown> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(CinematicChests.MODID, "backpack_set_down"));
         public static final StreamCodec<FriendlyByteBuf, SetDown> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.optional(BlockPos.STREAM_CODEC), SetDown::pos, SetDown::new);
+                ByteBufCodecs.optional(BlockPos.STREAM_CODEC), SetDown::pos, ByteBufCodecs.BOOL, SetDown::noRoom, SetDown::new);
 
         @Override
         public Type<SetDown> type() {
@@ -48,7 +50,7 @@ public final class BackpackPayloads {
         }
 
         public static void handle(SetDown payload, IPayloadContext context) {
-            com.cinematicchests.client.WornBackpackClient.setDown(payload.pos().orElse(null));
+            com.cinematicchests.client.WornBackpackClient.setDown(payload.pos().orElse(null), payload.noRoom());
         }
     }
 }
@@ -80,25 +82,29 @@ public final class BackpackPayloads {
         public static void handle(PutDown payload, Supplier<NetworkEvent.Context> context) {
             ServerPlayer player = context.get().getSender();
             if (player == null) return;
-            BlockPos pos = ModList.get().isLoaded("sophisticatedbackpacks") ? com.cinematicchests.compat.WornBackpacks.putDown(player) : null;
-            com.cinematicchests.forge.CinematicChestsForge.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new SetDown(pos));
+            boolean loaded = ModList.get().isLoaded("sophisticatedbackpacks");
+            BlockPos pos = loaded ? com.cinematicchests.compat.WornBackpacks.putDown(player) : null;
+            boolean noRoom = pos == null && loaded && com.cinematicchests.compat.WornBackpacks.noRoom;
+            com.cinematicchests.forge.CinematicChestsForge.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new SetDown(pos, noRoom));
         }
     }
 
-    /^* Where the bag was set down; null when it wasn't. ^/
-    public record SetDown(BlockPos pos) {
+    /^* Where the bag was set down; null when it wasn't, and then whether that was for want of room. ^/
+    public record SetDown(BlockPos pos, boolean noRoom) {
         public void encode(FriendlyByteBuf buf) {
             buf.writeBoolean(pos != null);
             if (pos != null) buf.writeBlockPos(pos);
+            buf.writeBoolean(noRoom);
         }
 
         public static SetDown decode(FriendlyByteBuf buf) {
-            return new SetDown(buf.readBoolean() ? buf.readBlockPos() : null);
+            BlockPos pos = buf.readBoolean() ? buf.readBlockPos() : null;
+            return new SetDown(pos, buf.readBoolean());
         }
 
         public static void handle(SetDown payload, Supplier<NetworkEvent.Context> context) {
             net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
-                    () -> () -> com.cinematicchests.client.WornBackpackClient.setDown(payload.pos()));
+                    () -> () -> com.cinematicchests.client.WornBackpackClient.setDown(payload.pos(), payload.noRoom()));
         }
     }
 }

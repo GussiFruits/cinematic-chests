@@ -199,6 +199,13 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
      * so a page of a single chest (or barrel) looks as a chest does and a page of a double chest as a double chest does.
      */
     private static final int ROWS_PER_SURFACE = 3;
+
+    /**
+     * A worn backpack set down in front of the player, while its scene is being started: the near-only check (ReachMixin)
+     * lets it through, as it is where the player stands by design.
+     */
+    @Nullable
+    public static BlockPos setDownHere;
     private static final int CHEST_COLS = 9;
     private int page;
     private int pages = 1;
@@ -302,13 +309,23 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         return new Surface(center, right(), new Vec3(0, 1, 0), side(), width, 0.6, false);
     }
 
-    /** How high the block's top is: a full block's 1, a shorter one's (a placed backpack) its own height. */
+    /**
+     * How high the block's top is: a full block's 1, a shorter one's (a placed backpack) its own height, a taller one's (a
+     * backpack with a sleeping bag rolled up on it) above the block.
+     */
     private static double topOf(BlockPos pos, BlockState state) {
         Level level = Minecraft.getInstance().level;
         if (level == null) return 1;
         var shape = state.getShape(level, pos);
-        return shape.isEmpty() ? 1 : Math.min(1, shape.max(Direction.Axis.Y));
+        double top = shape.isEmpty() ? 1 : shape.max(Direction.Axis.Y);
+        // Sophisticated's rolled sleeping bag lies on the bag's top, up to 17.6 px, whatever its shape says
+        for (var property : state.getProperties()) {
+            if ("sleeping_bag".equals(property.getName()) && Boolean.TRUE.equals(state.getValue(property))) top = Math.max(top, SLEEPING_BAG_TOP);
+        }
+        return Math.min(1.5, top);
     }
+
+    private static final double SLEEPING_BAG_TOP = 17.75 / 16;
 
     /** Whether something solid stands on the block (a carpet or a layer of snow leaves room). */
     private static boolean roofedAt(BlockPos pos) {
@@ -671,7 +688,9 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         return switch (style) {
             case BOX -> new Surface(new Vec3(base.x, base.y + 0.84, base.z).subtract(side().scale(7 / 16.0 - 0.004)), right(), up, side(),
                     partner == null ? 0.8 : 1.6, 0.12, false);
-            case TOP -> new Surface(Vec3.atBottomCenterOf(pos).add(0, 1.07, 0).subtract(side().scale(0.47)), right(), up, side(), 0.8, 0.12, false);
+            // just above the slots lying on top (a full block's top, or a backpack's own)
+            case TOP -> new Surface(Vec3.atBottomCenterOf(pos).add(0, surfaces.get(0).center().y - pos.getY() + 0.067, 0).subtract(side().scale(0.47)),
+                    right(), up, side(), 0.8, 0.12, false);
             case FACE -> chestFrontStyle()
                     ? new Surface(base.add(0, 0.085, 0).add(side().scale(7 / 16.0 + 0.004)), right(), up, side(), partner == null ? 0.8 : 1.6, 0.11, false)
                     : new Surface(surfaces.get(0).center().add(0, -0.32, 0), right(), up, side(), 0.8, 0.12, false);

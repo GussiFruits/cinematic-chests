@@ -30,7 +30,7 @@ import net.p3pp3rf1y.sophisticatedbackpacks.util.PlayerInventoryProvider;
 
 /**
  * Server side of opening a worn Sophisticated backpack as a scene: the backpack key takes the bag off the player's back (or
- * wherever Sophisticated finds it: inventory, Curios) and sets it down on the ground in front of them as a placed backpack,
+ * wherever Sophisticated finds it: inventory, Curios) and sets it down on the ground beside them (in front where there is room) as a placed backpack,
  * which is then worked like any placed one. Once the player is done with it, it goes back where it came from.
  * <p>
  * The bag is only ever in one place: taken out of its slot before the block is set, and out of the block (whose removal drops
@@ -63,21 +63,21 @@ public final class WornBackpacks {
 
     private static final Map<UUID, Down> DOWN = new HashMap<>();
 
-    /** Sets the player's backpack down in front of them; where, or null when it can't be (no bag, no room). */
+    /**
+     * Set by {@link #putDown} (on the server thread) when the bag stayed on only for want of room: the player is told so,
+     * rather than the bag opening its normal way.
+     */
+    public static boolean noRoom;
+
+    /** Sets the player's backpack down beside them; where, or null when it can't be (no bag, no room). */
     @Nullable
     public static BlockPos putDown(ServerPlayer player) {
-        if (DOWN.containsKey(player.getUUID()) || !player.isAlive() || player.isSpectator() || !player.onGround()
-                || !player.mayBuild() || Sessions.get(player) != null) {
-            return null;
-        }
+        noRoom = false;
+        if (DOWN.containsKey(player.getUUID())) return refused("one is already set down");
+        if (!player.isAlive() || player.isSpectator() || !player.mayBuild()) return refused("can't build here");
+        if (!player.onGround()) return refused("not on the ground");
+        if (Sessions.get(player) != null) return refused("a scene is still open on the server");
         ServerLevel level = player.serverLevel();
-        Direction facing = player.getDirection();
-        BlockPos pos = player.blockPosition().relative(facing);
-        BlockPos below = pos.below();
-        if (!level.getBlockState(pos).canBeReplaced() || !level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)
-                || !level.mayInteract(player, pos)) {
-            return null;
-        }
         // the first backpack Sophisticated's own key would open
         ItemStack[] found = {ItemStack.EMPTY};
         String[] where = new String[2];
@@ -91,33 +91,41 @@ public final class WornBackpacks {
             return true;
         });
         ItemStack worn = found[0];
-        if (worn.isEmpty() || !(worn.getItem() instanceof BackpackItem item)) {
-            return null;
+        if (worn.isEmpty() || !(worn.getItem() instanceof BackpackItem item)) return refused("no backpack found");
+        BlockPos pos = null;
+        BlockState state = null;
+        // level with the player first; then one step down (a pillar's top, a ledge), under open air
+        search:
+        for (int down = 0; down <= 1; down++) {
+            for (Spot spot : spots(player.getDirection())) {
+                BlockPos at = player.blockPosition().offset(spot.offset).below(down);
+                if (down > 0 && !level.getBlockState(at.above()).canBeReplaced()) continue;
+                BlockState placed = fits(player, level, at, item, spot.facing);
+                if (placed != null) {
+                    pos = at;
+                    state = placed;
+                    break search;
+                }
+            }
         }
-        // facing the player, as a backpack placed by hand does
-        BlockState state = item.getBlock().defaultBlockState().setValue(BackpackBlock.FACING, facing.getOpposite());
-        if (state.hasProperty(BlockStateProperties.WATERLOGGED)) {
-            state = state.setValue(BlockStateProperties.WATERLOGGED, level.getFluidState(pos).getType() == Fluids.WATER);
-        }
-        if (!level.isUnobstructed(state, pos, CollisionContext.empty())) {
-            return null;
+        if (pos == null) {
+            noRoom = true;
+            return refused("no room around the player");
         }
         var handler = PlayerInventoryProvider.get().getPlayerInventoryHandler(where[0]).orElse(null);
-        if (handler == null) {
-            return null;
-        }
+        if (handler == null) return refused("unknown inventory " + where[0]);
         // out of its slot first; a slot that hands out copies (and so keeps the bag) is left alone
         ItemStack bag = worn.copy();
         int count = worn.getCount();
         worn.setCount(0);
         if (!handler.getStackInSlot(player, where[1], slot[0]).isEmpty()) {
             worn.setCount(count);
-            return null;
+            return refused("its slot (" + where[0] + ") can't be emptied");
         }
         if (!level.setBlock(pos, state, 3) || !(level.getBlockEntity(pos) instanceof BackpackBlockEntity entity)) {
             if (level.getBlockState(pos).is(state.getBlock())) level.removeBlock(pos, false);
             giveBack(player, handler, where[1], slot[0], bag);
-            return null;
+            return refused("the block could not be set");
         }
         BackpackPickupSlot from = new BackpackPickupSlot(player.getUUID(), where[0], where[1], slot[0]);
         entity.setBackpack(bag);
@@ -127,6 +135,45 @@ public final class WornBackpacks {
         level.playSound(null, pos, SoundEvents.BUNDLE_DROP_CONTENTS, SoundSource.PLAYERS, 0.8f, 0.9f);
         DOWN.put(player.getUUID(), new Down(level.dimension(), pos.immutable(), from));
         return pos;
+    }
+
+    /** A block next to the player, and the way a bag set down there faces (towards the player). */
+    private record Spot(net.minecraft.core.Vec3i offset, Direction facing) {}
+
+    /** Where to try, in order: in front, then the front corners, the sides, the back corners, behind. */
+    private static java.util.List<Spot> spots(Direction ahead) {
+        Direction left = ahead.getCounterClockWise();
+        Direction right = ahead.getClockWise();
+        Direction back = ahead.getOpposite();
+        return java.util.List.of(
+                new Spot(ahead.getNormal(), back),
+                new Spot(ahead.getNormal().offset(left.getNormal()), back),
+                new Spot(ahead.getNormal().offset(right.getNormal()), back),
+                new Spot(left.getNormal(), right),
+                new Spot(right.getNormal(), left),
+                new Spot(back.getNormal().offset(left.getNormal()), ahead),
+                new Spot(back.getNormal().offset(right.getNormal()), ahead),
+                new Spot(back.getNormal(), ahead));
+    }
+
+    /** The bag's state if it can stand at pos: free, on something solid, not protected, nothing in the way; else null. */
+    @Nullable
+    private static BlockState fits(ServerPlayer player, ServerLevel level, BlockPos pos, BackpackItem item, Direction facing) {
+        BlockPos below = pos.below();
+        if (!level.getBlockState(pos).canBeReplaced()) return null;
+        if (!level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)) return null;
+        if (!level.mayInteract(player, pos)) return null;
+        BlockState state = item.getBlock().defaultBlockState().setValue(BackpackBlock.FACING, facing);
+        if (state.hasProperty(BlockStateProperties.WATERLOGGED)) {
+            state = state.setValue(BlockStateProperties.WATERLOGGED, level.getFluidState(pos).getType() == Fluids.WATER);
+        }
+        return level.isUnobstructed(state, pos, CollisionContext.empty()) ? state : null;
+    }
+
+    @Nullable
+    private static BlockPos refused(String why) {
+        CinematicChests.LOGGER.debug("[Cinematic Chests] worn backpack not set down: {}", why);
+        return null;
     }
 
     /** Every server tick, for every player: picks a bag back up once its player is done with it. */

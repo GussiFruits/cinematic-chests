@@ -62,7 +62,9 @@ public abstract class ReachMixin {
     @Inject(method = {"plan", "planBeside", "planHere"}, at = @At("RETURN"), cancellable = true)
     private static void cinematicchests$nearOnly(ClientStation station, LocalPlayer player, CallbackInfoReturnable<Reach.Plan> cir) {
         Reach.Plan plan = cir.getReturnValue();
-        if (plan == null || !plan.scene() || Scene.active() || StorageBlocks.get(player.level().getBlockState(station.pos)) == null) {
+        if (plan == null || !plan.scene() || Scene.active() || StorageBlocks.get(player.level().getBlockState(station.pos)) == null
+                // a worn backpack this add-on has just set down in front of the player: always near, never in the way
+                || station.pos.equals(com.cinematicchests.client.StorageScene.setDownHere)) {
             return;
         }
         Vec3 from = player.position();
