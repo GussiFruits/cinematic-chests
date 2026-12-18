@@ -91,7 +91,8 @@ public final class CinematicChestsForge {
             modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(ChestsClient::registerScenes));
             modBus.addListener((RegisterKeyMappingsEvent event) -> ChestsClient.keys().forEach(event::register));
             if (ModList.get().isLoaded("sophisticatedbackpacks")) {
-                MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> {
+                // Sophisticated reads its backpack key on every client tick at HIGH priority (both phases): ours goes first
+                MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.HIGHEST, false, (TickEvent.ClientTickEvent event) -> {
                     if (event.phase == TickEvent.Phase.START) WornBackpackClient.tick();
                 });
             }
