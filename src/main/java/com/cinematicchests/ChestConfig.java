@@ -22,6 +22,10 @@ public final class ChestConfig {
     public static final ModConfigSpec.BooleanValue MODDED = BUILDER
             .comment("Storage blocks from other mods (which ones is set in cinematicchests-startup.toml)")
             .define("moddedContainers", true);
+    public static final ModConfigSpec.BooleanValue WORN_BACKPACKS = BUILDER
+            .comment("Sophisticated Backpacks: the backpack key sets the worn backpack down in front of you and opens it as a scene;",
+                    "it goes back on when you are done. Off: the key opens the backpack's normal window.")
+            .define("wornBackpacks", true);
 
     static {
         BUILDER.pop().push("display");
@@ -46,8 +50,12 @@ public final class ChestConfig {
             case ENDER_CHEST -> ENDER_CHESTS.get();
             case BARREL -> BARRELS.get();
             case SHULKER_BOX -> SHULKER_BOXES.get();
-            case FRONT, COFFIN -> true;
+            case FRONT, TOP, COFFIN -> true;
         };
+    }
+
+    public static boolean wornBackpacks() {
+        return !SPEC.isLoaded() || WORN_BACKPACKS.get();
     }
 
     public static boolean showCounts() {

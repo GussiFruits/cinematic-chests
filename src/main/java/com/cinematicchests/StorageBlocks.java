@@ -164,7 +164,7 @@ public final class StorageBlocks {
             if (itemTurn < 0) itemTurn = turn;
             Storage shape = Storage.parse(shapeText);
             if (pattern == null || shape == null) {
-                CinematicChests.LOGGER.warn("[Cinematic Chests] extraContainers: can't read '{}' (expected modid:block=chest|barrel|shulker|front|coffin, optionally with _back, _cw or _ccw, and /N)", line);
+                CinematicChests.LOGGER.warn("[Cinematic Chests] extraContainers: can't read '{}' (expected modid:block=chest|barrel|shulker|front|top|coffin, optionally with _back, _cw or _ccw, and /N)", line);
                 continue;
             }
             int matched = 0;
@@ -265,6 +265,11 @@ public final class StorageBlocks {
     static final Map<String, List<String>> BUILT_IN = Map.of(
             "sophisticatedstorage", List.of("sophisticatedstorage:*chest=chest", "sophisticatedstorage:*barrel=barrel",
                     "sophisticatedstorage:*shulker_box=shulker"),
+            // Sophisticated Backpacks' placed backpacks (not its sleeping bag): worked from the front, the items lie on top of the bag
+            "sophisticatedbackpacks", List.of("sophisticatedbackpacks:*backpack=top"),
+            // Mebahel's Draugr chest: a chest by class, but its base is low and its lid only half opens, hanging over where a
+            // chest's items lie, so they stand at its front instead
+            "mebahelcreaturesdraugr", List.of("mebahelcreaturesdraugr:draugr_chest=front"),
             // Farmer's Delight's cabinets: a door on the front, items standing on it
             "farmersdelight", List.of("farmersdelight:*_cabinet=front"),
             // Graveyard's coffins and its stone sarcophagus: two blocks long, the lid slides off, items lie inside

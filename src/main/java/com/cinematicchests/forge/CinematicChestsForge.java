@@ -3,9 +3,19 @@
 
 import com.cinematicchests.ChestConfig;
 import com.cinematicchests.CinematicChests;
+import com.cinematicchests.BackpackPayloads;
 import com.cinematicchests.SetFilterSlotPayload;
 import com.cinematicchests.StartupConfig;
 import com.cinematicchests.client.ChestsClient;
+import com.cinematicchests.client.WornBackpackClient;
+import com.cinematicchests.compat.WornBackpacks;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
+import net.minecraftforge.fml.ModList;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
@@ -39,9 +49,39 @@ public final class CinematicChestsForge {
                 .decoder(SetFilterSlotPayload::decode)
                 .consumerMainThread(SetFilterSlotPayload::handle)
                 .add();
+        // the backpack key's ask to set the worn backpack down, and the server's answer
+        CHANNEL.messageBuilder(BackpackPayloads.PutDown.class, 1, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(BackpackPayloads.PutDown::encode)
+                .decoder(BackpackPayloads.PutDown::decode)
+                .consumerMainThread(BackpackPayloads.PutDown::handle)
+                .add();
+        CHANNEL.messageBuilder(BackpackPayloads.SetDown.class, 2, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(BackpackPayloads.SetDown::encode)
+                .decoder(BackpackPayloads.SetDown::decode)
+                .consumerMainThread(BackpackPayloads.SetDown::handle)
+                .add();
+        if (ModList.get().isLoaded("sophisticatedbackpacks")) {
+            Backpacks.init();
+        }
         modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(CinematicChests::setup));
         if (FMLEnvironment.dist == Dist.CLIENT) {
             Client.init(modBus);
+        }
+    }
+
+    /^* A worn backpack set down while it is worked, picked back up after: kept apart, as it names Sophisticated's classes. ^/
+    private static final class Backpacks {
+        static void init() {
+            MinecraftForge.EVENT_BUS.addListener((TickEvent.PlayerTickEvent event) -> {
+                if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player) WornBackpacks.tick(player);
+            });
+            MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {
+                if (event.getEntity() instanceof ServerPlayer player) WornBackpacks.loggedOut(player);
+            });
+            MinecraftForge.EVENT_BUS.addListener((LivingDeathEvent event) -> {
+                if (event.getEntity() instanceof ServerPlayer player) WornBackpacks.died(player);
+            });
+            MinecraftForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> WornBackpacks.stopping(event.getServer().getPlayerList().getPlayers()));
         }
     }
 
@@ -50,6 +90,11 @@ public final class CinematicChestsForge {
         static void init(IEventBus modBus) {
             modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(ChestsClient::registerScenes));
             modBus.addListener((RegisterKeyMappingsEvent event) -> ChestsClient.keys().forEach(event::register));
+            if (ModList.get().isLoaded("sophisticatedbackpacks")) {
+                MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> {
+                    if (event.phase == TickEvent.Phase.START) WornBackpackClient.tick();
+                });
+            }
         }
     }
 }

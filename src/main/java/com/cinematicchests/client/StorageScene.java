@@ -4,6 +4,7 @@ import com.cinematicchests.ChestConfig;
 import com.cinematicchests.Storage;
 import com.cinematicchests.StorageBlocks;
 import com.cinematicchests.platform.ClientPlatform;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.dyslexic.cinematic.api.client.AddonMenuStation;
@@ -193,6 +194,28 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
     private static final int CHOICES_PER_ROW = 10;
 
     private int hovered = -1;
+    /**
+     * Pages, for storage bigger than the vanilla chest its shape matches: rows of 9, {@link #ROWS_PER_SURFACE} on each surface,
+     * so a page of a single chest (or barrel) looks as a chest does and a page of a double chest as a double chest does.
+     */
+    private static final int ROWS_PER_SURFACE = 3;
+
+    /**
+     * A worn backpack set down in front of the player, while its scene is being started: the near-only check (ReachMixin)
+     * lets it through, as it is where the player stands by design.
+     */
+    @Nullable
+    public static BlockPos setDownHere;
+    private static final int CHEST_COLS = 9;
+    private int page;
+    private int pages = 1;
+    private List<Integer> layoutOwn = List.of();
+    private int[] layoutCol = new int[0], layoutRow = new int[0];
+    private int layoutCols, layoutRows;
+    /** The page arrow under the cursor: 0 back, 1 on, -1 none. */
+    private int hoveredPage = -1;
+    /** The search the page last followed, so a new one turns to a page with what is searched for. */
+    private String pageFollowed = "";
     /** What is searched for (dimming the rest), "" for nothing; while the search line is open, what it holds. */
     private String search = "";
     private boolean searchOpen;
@@ -232,36 +255,37 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
             case BARREL -> facingUp ? Style.TOP : Style.FACE;
             case SHULKER_BOX -> Style.FLOAT;
             case FRONT -> Style.FACE;
+            case TOP -> Style.TOP;
         };
         roofed = overhead && natural != Style.FLOAT;
         style = roofed ? Style.FACE : natural;
         if (roofed && natural == Style.BOX) {
             // the chest's front: each half of a double chest carries its own half of the window
             if (partner == null) {
-                surfaces.add(chestFront(pos, null, 0.72));
+                surfaces.add(chestFront(pos, null, SINGLE_WIDTH));
             } else {
                 boolean thisFirst = firstHalf(state);
                 BlockPos first = thisFirst ? pos : partner, second = thisFirst ? partner : pos;
-                surfaces.add(chestFront(first, second, 0.82));
-                surfaces.add(chestFront(second, first, 0.82));
+                surfaces.add(chestFront(first, second, HALF_WIDTH));
+                surfaces.add(chestFront(second, first, HALF_WIDTH));
             }
         } else switch (style) {
             case BOX -> {
                 if (partner == null) {
-                    surfaces.add(boxSurface(pos, null, 0.72));
+                    surfaces.add(boxSurface(pos, null, SINGLE_WIDTH));
                 } else {
                     // the RIGHT-type half is the combined container's first: its slots lie in it, the rest in the other
                     boolean thisFirst = firstHalf(state);
                     BlockPos first = thisFirst ? pos : partner, second = thisFirst ? partner : pos;
-                    surfaces.add(boxSurface(first, second, 0.82));
-                    surfaces.add(boxSurface(second, first, 0.82));
+                    surfaces.add(boxSurface(first, second, HALF_WIDTH));
+                    surfaces.add(boxSurface(second, first, HALF_WIDTH));
                 }
             }
-            case TOP -> surfaces.add(new Surface(Vec3.atBottomCenterOf(pos).add(0, 1.003, 0), right(), forward(), up, 0.78, 0.7, true));
+            case TOP -> surfaces.add(new Surface(Vec3.atBottomCenterOf(pos).add(0, topOf(pos, state) + 0.003, 0), right(), forward(), up, shape == Storage.TOP ? 0.78 : SINGLE_WIDTH, 0.7, true));
             // at most half a block tall: a big window (a modded 12x9) still fits in view below the inventory drawer at the top
             // a modded front stands a little further out: handles and knobs stick out of some mods' models (Macaw's furniture)
             case FACE -> surfaces.add(new Surface(Vec3.atCenterOf(pos).add(side().scale(shape == Storage.FRONT ? 0.51 : 0.503)), right(), up,
-                    side(), 0.8, 0.5, false));
+                    side(), SINGLE_WIDTH, 0.5, false));
             // in the gap that opens between the base (8 px) and the lifted lid (whose bottom rises to 12 px), upright, so the
             // contents sit in the opening of the box
             case FLOAT -> surfaces.add(new Surface(Vec3.atBottomCenterOf(pos).add(0, 10 / 16.0, 0).add(side().scale(0.503)), right(), up,
@@ -284,6 +308,24 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         }
         return new Surface(center, right(), new Vec3(0, 1, 0), side(), width, 0.6, false);
     }
+
+    /**
+     * How high the block's top is: a full block's 1, a shorter one's (a placed backpack) its own height, a taller one's (a
+     * backpack with a sleeping bag rolled up on it) above the block.
+     */
+    private static double topOf(BlockPos pos, BlockState state) {
+        Level level = Minecraft.getInstance().level;
+        if (level == null) return 1;
+        var shape = state.getShape(level, pos);
+        double top = shape.isEmpty() ? 1 : shape.max(Direction.Axis.Y);
+        // Sophisticated's rolled sleeping bag lies on the bag's top, up to 17.6 px, whatever its shape says
+        for (var property : state.getProperties()) {
+            if ("sleeping_bag".equals(property.getName()) && Boolean.TRUE.equals(state.getValue(property))) top = Math.max(top, SLEEPING_BAG_TOP);
+        }
+        return Math.min(1.5, top);
+    }
+
+    private static final double SLEEPING_BAG_TOP = 17.75 / 16;
 
     /** Whether something solid stands on the block (a carpet or a layer of snow leaves room). */
     private static boolean roofedAt(BlockPos pos) {
@@ -451,20 +493,32 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
                 row[k] = k / cols;
             }
         }
-        List<Grid> out = new ArrayList<>(2);
-        if (surfaces.size() == 2 && rows % 2 == 0) {
-            // a double chest: the window's top half lies in the first chest, the bottom half in the second
-            int half = rows / 2;
-            out.add(grid(surfaces.get(0), cols, half, own, col, row, 0, half));
-            out.add(grid(surfaces.get(1), cols, half, own, col, row, half, rows));
-        } else {
-            Surface one = surfaces.get(0);
-            if (surfaces.size() == 2) {
-                // can't be split between the halves: one grid over both
-                one = new Surface(work, one.u(), one.v(), one.normal(), 1.7, one.depth(), one.lying());
+        if (n > pageRows() * CHEST_COLS) {
+            // bigger than a double chest: in the window's reading order, rows of 9 as a chest's, so every page is a double chest
+            Integer[] order = new Integer[n];
+            for (int k = 0; k < n; k++) order[k] = k;
+            int[] fromCol = col, fromRow = row;
+            Arrays.sort(order, (a, b) -> fromRow[a] != fromRow[b] ? Integer.compare(fromRow[a], fromRow[b]) : Integer.compare(fromCol[a], fromCol[b]));
+            col = new int[n];
+            row = new int[n];
+            List<Integer> reading = new ArrayList<>(n);
+            for (int k = 0; k < n; k++) {
+                reading.add(own.get(order[k]));
+                col[k] = k % CHEST_COLS;
+                row[k] = k / CHEST_COLS;
             }
-            out.add(grid(one, cols, rows, own, col, row, 0, rows));
+            own = reading;
+            cols = CHEST_COLS;
+            rows = (n + CHEST_COLS - 1) / CHEST_COLS;
         }
+        layoutOwn = own;
+        layoutCol = col;
+        layoutRow = row;
+        layoutCols = cols;
+        layoutRows = rows;
+        pages = rows > pageRows() ? (rows + pageRows() - 1) / pageRows() : 1;
+        page = Math.max(0, Math.min(page, pages - 1));
+        List<Grid> out = pageGrids();
         List<Integer> hung = new ArrayList<>(upgrades);
         rackGrid = null;
         rackButtonCount = 0;
@@ -490,6 +544,141 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         grids = out;
     }
 
+    /** The rows one page shows: 3 on each of the storage's surfaces. */
+    private int pageRows() {
+        return ROWS_PER_SURFACE * Math.max(1, Math.min(2, surfaces.size()));
+    }
+
+    /** The grids of the page shown: all the rows when there is one page. */
+    private List<Grid> pageGrids() {
+        int from = pages > 1 ? page * pageRows() : 0;
+        int shown = pages > 1 ? pageRows() : layoutRows;
+        int cols = layoutCols;
+        List<Integer> own = layoutOwn;
+        int[] col = layoutCol, row = layoutRow;
+        List<Grid> out = new ArrayList<>(3);
+        if (surfaces.size() == 2 && shown % 2 == 0) {
+            // a double chest: the window's top half lies in the first chest, the bottom half in the second
+            int half = shown / 2;
+            out.add(grid(paged(surfaces.get(0)), cols, half, own, col, row, from, from + half));
+            out.add(grid(paged(surfaces.get(1)), cols, half, own, col, row, from + half, from + shown));
+        } else {
+            Surface one = surfaces.get(0);
+            if (surfaces.size() == 2) {
+                // can't be split between the halves: one grid over both
+                one = new Surface(work, one.u(), one.v(), one.normal(), 1.7, one.depth(), one.lying());
+            }
+            out.add(grid(paged(one), cols, shown, own, col, row, from, from + shown));
+        }
+        return out;
+    }
+
+    /** With pages, a surface keeps room at its sides for the page arrows. */
+    private Surface paged(Surface at) {
+        if (pages <= 1) return at;
+        // a double chest's halves widen to a single chest's slots: the arrows' room keeps them apart at the seam
+        double width = surfaces.size() == 2 ? SINGLE_WIDTH : at.width();
+        return new Surface(at.center(), at.u(), at.v(), at.normal(), width * (1 - 2 * PAGE_ARROW_ROOM), at.depth(), at.lying());
+    }
+
+    /** The share of a surface's width each page arrow takes. */
+    private static final double PAGE_ARROW_ROOM = 0.09;
+
+    /**
+     * How wide a block's slots are laid out: wider than the block itself, so slots and items are big and spill over its edges.
+     * A double chest's halves (whose middles are 14 px apart) stay clear of each other at the seam.
+     */
+    private static final double SINGLE_WIDTH = 1.0, HALF_WIDTH = 0.86;
+
+    /** The storage's own grids (not the rack's). */
+    private List<Grid> storageGrids() {
+        if (rackGrid == null) return grids;
+        List<Grid> own = new ArrayList<>(grids);
+        own.remove(rackGrid);
+        return own;
+    }
+
+    /** Where page arrow {@code which} sits (0 back, on the left; 1 on, on the right), and the grid it belongs to. */
+    @Nullable
+    private Grid pageArrowGrid(int which) {
+        Grid best = null;
+        double bestSide = 0;
+        for (Grid grid : storageGrids()) {
+            double side = grid.at().center().dot(right()) * (which == 0 ? -1 : 1);
+            if (best == null || side > bestSide) {
+                best = grid;
+                bestSide = side;
+            }
+        }
+        return best;
+    }
+
+    @Nullable
+    private Vec3 pageArrowPoint(int which) {
+        Grid grid = pageArrowGrid(which);
+        if (grid == null) return null;
+        double sign = (which == 0 ? -1 : 1) * Math.signum(grid.at().u().dot(right()) == 0 ? 1 : grid.at().u().dot(right()));
+        double out = grid.at().width() / 2 + grid.at().width() / (1 - 2 * PAGE_ARROW_ROOM) * PAGE_ARROW_ROOM / 2;
+        return grid.at().center().add(grid.at().u().scale(sign * out));
+    }
+
+    private double pageArrowHalf(Grid grid) {
+        return Math.min(half(grid) * 0.9, grid.at().width() / (1 - 2 * PAGE_ARROW_ROOM) * PAGE_ARROW_ROOM * 0.42);
+    }
+
+    /** Turns to page {@code to} (kept in range); the item in hand stays in hand, to put down on the new page. */
+    private void turnTo(int to) {
+        int next = Math.max(0, Math.min(pages - 1, to));
+        if (next == page) return;
+        page = next;
+        List<Grid> out = pageGrids();
+        if (rackGrid != null) out.add(rackGrid);
+        grids = out;
+        hovered = -1;
+        hoveredPage = -1;
+        sound(SoundEvents.BOOK_PAGE_TURN, 0.5f, 1.1f);
+    }
+
+    /** The page a storage slot is on. */
+    private int pageOf(int slot) {
+        int k = layoutOwn.indexOf(slot);
+        return k < 0 || pages <= 1 ? 0 : layoutRow[k] / pageRows();
+    }
+
+    /** Whether any slot on a page before (-1) or after (1) this one holds what is searched for. */
+    private boolean matchesThatWay(int way) {
+        if (pages <= 1 || query().isEmpty()) return false;
+        for (int index : slots) {
+            int at = pageOf(index);
+            if ((way < 0 ? at < page : at > page) && !slot(index).isEmpty() && matches(index)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * A new search turns to the page with the most of what is searched for. On a tie it stays, when this page is one of them,
+     * else it goes to the nearest.
+     */
+    private void followSearch() {
+        String query = query();
+        if (pages <= 1 || query.equals(pageFollowed)) return;
+        pageFollowed = query;
+        if (query.isEmpty()) return;
+        int[] count = new int[pages];
+        for (int index : slots) {
+            if (slot(index).isEmpty() || !matches(index)) continue;
+            int at = pageOf(index);
+            if (at >= 0 && at < pages) count[at]++;
+        }
+        int best = page;
+        for (int at = 0; at < pages; at++) {
+            if (count[at] > count[best] || count[at] == count[best] && count[at] > 0 && Math.abs(at - page) < Math.abs(best - page)) {
+                best = at;
+            }
+        }
+        if (count[best] > 0) turnTo(best);
+    }
+
     /**
      * Where the upgrades hang: inside a chest's open lid (it stands upright at the back, its inside towards the player), behind
      * the open top of a barrel, below the slots on a front, on a shulker box's base below the opening.
@@ -499,7 +688,9 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         return switch (style) {
             case BOX -> new Surface(new Vec3(base.x, base.y + 0.84, base.z).subtract(side().scale(7 / 16.0 - 0.004)), right(), up, side(),
                     partner == null ? 0.8 : 1.6, 0.12, false);
-            case TOP -> new Surface(Vec3.atBottomCenterOf(pos).add(0, 1.07, 0).subtract(side().scale(0.47)), right(), up, side(), 0.8, 0.12, false);
+            // just above the slots lying on top (a full block's top, or a backpack's own)
+            case TOP -> new Surface(Vec3.atBottomCenterOf(pos).add(0, surfaces.get(0).center().y - pos.getY() + 0.067, 0).subtract(side().scale(0.47)),
+                    right(), up, side(), 0.8, 0.12, false);
             case FACE -> chestFrontStyle()
                     ? new Surface(base.add(0, 0.085, 0).add(side().scale(7 / 16.0 + 0.004)), right(), up, side(), partner == null ? 0.8 : 1.6, 0.11, false)
                     : new Surface(surfaces.get(0).center().add(0, -0.32, 0), right(), up, side(), 0.8, 0.12, false);
@@ -709,6 +900,10 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         if (hoveredSection >= 0 && delta != 0) {
             lineScroll.merge(hoveredSection, delta > 0 ? -1 : 1, Integer::sum);
             buildShown();
+            return;
+        }
+        if (pages > 1 && delta != 0 && panel == null) {
+            turnTo(page + (delta > 0 ? -1 : 1));
         }
     }
 
@@ -1040,6 +1235,18 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
                 }
             }
         }
+        for (int which = 0; pages > 1 && which < 2; which++) {
+            Grid grid = pageArrowGrid(which);
+            Vec3 at = pageArrowPoint(which);
+            if (grid == null || at == null) continue;
+            Vec3 hit = Picking.cursorOnPlane(grid.at().center(), grid.normal());
+            double half = pageArrowHalf(grid) * 1.2;
+            if (hit != null && Math.abs(hit.subtract(at).dot(grid.at().u())) <= half && Math.abs(hit.subtract(at).dot(grid.at().v())) <= half * 2) {
+                hoveredPage = which;
+                aim = at;
+                return;
+            }
+        }
         List<Grid> under = new ArrayList<>(grids.size() + 1);
         if (panel != null) under.add(panel);
         under.addAll(grids);
@@ -1064,6 +1271,7 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         hoveredLine = -1;
         hoveredSlotControl = -1;
         hoveredRackButton = -1;
+        hoveredPage = -1;
     }
 
     /** Where the storage's own button {@code k} sits: after the upgrades in the rack's row, one slot's gap between. */
@@ -1102,6 +1310,7 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
     private Surface hoveredSurface() {
         if ((hoveredChoice >= 0 || hoveredControl >= 0 || hoveredLine >= 0 || hoveredSlotControl >= 0) && panel != null) return panel.at();
         if (hoveredRackButton >= 0 && rackGrid != null) return rackGrid.at();
+        if (hoveredPage >= 0 && pageArrowGrid(hoveredPage) != null) return pageArrowGrid(hoveredPage).at();
         Grid grid = hovered >= 0 ? gridFor(hovered) : null;
         return grid != null ? grid.at() : surfaces.get(0);
     }
@@ -1111,6 +1320,10 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
     /** Left click takes or puts down the whole stack, right click half or one, shift-click sends it to the other side. */
     @Override
     protected void act(int button, boolean shift) {
+        if (hoveredPage >= 0) {
+            turnTo(page + (hoveredPage == 0 ? -1 : 1));
+            return;
+        }
         if (hoveredRackButton >= 0 && hoveredRackButton < rackButtons.size() && rack != null) {
             rack.pressRack(rackButtons.get(hoveredRackButton).id());
             sound(SoundEvents.UI_BUTTON_CLICK.value(), 0.35f, 1.1f);
@@ -1243,6 +1456,14 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         if (Sorting.isSortKey(key) && canSort()) {
             return sortStorage();
         }
+        if (pages > 1 && (key == InputConstants.KEY_LEFT || key == InputConstants.KEY_PAGEUP)) {
+            turnTo(page - 1);
+            return true;
+        }
+        if (pages > 1 && (key == InputConstants.KEY_RIGHT || key == InputConstants.KEY_PAGEDOWN)) {
+            turnTo(page + 1);
+            return true;
+        }
         Minecraft mc = Minecraft.getInstance();
         M menu = menu();
         if (hovered < 0 || menu == null || mc.gameMode == null || mc.player == null || key != ClientPlatform.INSTANCE.boundKey(mc.options.keyDrop).getValue()
@@ -1258,6 +1479,8 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
      * search after the line closes, Esc clears it.
      */
     private void openSearch() {
+        // the search (even the same one again) is followed to its page afresh
+        pageFollowed = "";
         SceneScreen.edit(search, 50, text -> {
             search = text.trim();
             searchOpen = false;
@@ -1311,6 +1534,7 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         }
         lastRackError = error;
         matchCache.clear();
+        followSearch();
         Search.frame();
     }
 
@@ -1479,6 +1703,33 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
             graphics.drawString(font, control.glyph(), -font.width(control.glyph()) / 2, -font.lineHeight / 2 + 1, glyphColor, true);
             popLabel(graphics);
         }
+        for (int which = 0; pages > 1 && which < 2; which++) {
+            Grid grid = pageArrowGrid(which);
+            Vec3 point = pageArrowPoint(which);
+            if (grid == null || point == null) continue;
+            Vec3 middle = point.add(grid.normal().scale(0.01));
+            double[] at = Picking.toGui(middle);
+            double[] edge = Picking.toGui(middle.add(grid.at().u().scale(pageArrowHalf(grid))));
+            if (at == null || edge == null) continue;
+            float scale = (float) Math.max(0.5, Math.min(1.4, Math.abs(edge[0] - at[0]) * 2 / 9.0));
+            boolean can = which == 0 ? page > 0 : page < pages - 1;
+            // green when what is searched for lies that way
+            int glyphColor = !can ? (color & 0xFF000000) | 0x6A6058 : matchesThatWay(which == 0 ? -1 : 1) ? (color & 0xFF000000) | 0xA8F070 : color;
+            String glyph = which == 0 ? "<" : ">";
+            pushLabel(graphics, at[0], at[1], scale);
+            graphics.drawString(font, glyph, -font.width(glyph) / 2, -font.lineHeight / 2 + 1, glyphColor, true);
+            popLabel(graphics);
+            if (which == 1) {
+                // the page, under the arrow that turns on
+                double[] below = Picking.toGui(middle.subtract(grid.at().v().scale(pageArrowHalf(grid) * 2.6)));
+                if (below != null) {
+                    String text = (page + 1) + "/" + pages;
+                    pushLabel(graphics, below[0], below[1], scale * 0.75f);
+                    graphics.drawString(font, text, -font.width(text) / 2, -font.lineHeight / 2 + 1, color, true);
+                    popLabel(graphics);
+                }
+            }
+        }
         for (int k = 0; rackGrid != null && k < rackButtons.size(); k++) {
             UpgradeRack.Control control = rackButtons.get(k);
             Vec3 middle = rackButtonPoint(k).add(rackGrid.normal().scale(0.01));
@@ -1599,7 +1850,25 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
             quad(quads, pose, at.subtract(u).add(un.scale(0.5)).add(lift), un.scale(0.5), v, frame);
         }
         drawRackButtons(quads, pose, camera);
+        drawPageArrows(quads, pose, camera);
         drawPanelExtras(quads, pose, camera);
+    }
+
+    /** The page arrows, drawn like the rack's buttons; one that can't turn further is dimmer. */
+    private void drawPageArrows(VertexConsumer quads, PoseStack pose, Vec3 camera) {
+        for (int which = 0; pages > 1 && which < 2; which++) {
+            Grid grid = pageArrowGrid(which);
+            Vec3 point = pageArrowPoint(which);
+            if (grid == null || point == null) continue;
+            double h = pageArrowHalf(grid);
+            Vec3 u = grid.at().u().scale(h), v = grid.at().v().scale(h * 2);
+            Vec3 edge = grid.normal().scale(0.0005);
+            Vec3 at = point.add(grid.normal().scale(0.001)).subtract(camera);
+            boolean can = which == 0 ? page > 0 : page < pages - 1;
+            quad(quads, pose, at, u, v, !can ? 0x802E241A : which == hoveredPage ? 0xFF8A7048 : 0xFF2E241A);
+            quad(quads, pose, at.add(v.scale(0.95)).add(edge), u, v.scale(0.05), 0xFF9C8460);
+            quad(quads, pose, at.subtract(v.scale(0.95)).add(edge), u, v.scale(0.05), 0xFF9C8460);
+        }
     }
 
     /** The storage's own buttons at the end of the rack, drawn like an upgrade's buttons. */
@@ -1797,6 +2066,12 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
 
     @Override
     public Component hint() {
+        Component hint = baseHint();
+        if (pages <= 1) return hint;
+        return Component.translatable("cinematicchests.hint.pages").append("  ·  ").append(hint);
+    }
+
+    private Component baseHint() {
         Component sort = canSort() ? Sorting.keyName() : null;
         Component find = slots.isEmpty() ? null : Search.keyName();
         if (sort != null && find != null) return Component.translatable("cinematicchests.hint.sort_search", sort, find);

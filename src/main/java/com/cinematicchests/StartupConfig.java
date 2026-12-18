@@ -33,6 +33,7 @@ public final class StartupConfig {
                     "  barrel  - the items lie on its top (facing up) or sit on its front (facing sideways)",
                     "  shulker - a box whose lid lifts: the items sit in the opening",
                     "  front   - anything else: the items sit upright on its front face",
+                    "  top     - worked from its front, the items lie on its top (however tall the block is)",
                     "  coffin  - two blocks long, a lid that slides off: the items lie inside",
                     "A front-worked shape can add _back, _cw or _ccw when the block's model faces another way than its facing:",
                     "the opposite side, or the side a quarter turn clockwise or counter-clockwise (seen from above), as in \"somemod:*_drawer=front_cw\".",

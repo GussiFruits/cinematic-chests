@@ -73,6 +73,7 @@ dependencies {
     // The Sophisticated support compiles against Sophisticated Core; it is only loaded when that mod is installed, so the
     // published jar works without it (an optional dependency).
     propOrNull("deps.sophisticated_core")?.let { compileOnly("maven.modrinth:sophisticated-core:$it") }
+    propOrNull("deps.sophisticated_backpacks")?.let { compileOnly("maven.modrinth:sophisticated-backpacks:$it") }
 
     // Modded storage to test against: dev runs only, never a dependency of the published jar. -Pbare leaves them all out.
     // -PnoInventorySorter leaves Inventory Sorter out (to test sorting through Quark); -Pipn sorts through Inventory Profiles
@@ -84,9 +85,6 @@ dependencies {
         localRuntime("maven.modrinth:sophisticated-storage:${prop("deps.sophisticated_storage")}")
         localRuntime("maven.modrinth:sophisticated-core:${prop("deps.sophisticated_core")}")
         localRuntime("maven.modrinth:sophisticated-backpacks:${prop("deps.sophisticated_backpacks")}")
-        // Sophisticated Backpacks' own Cinematic Interactions add-on (MIT, CurseForge file 9819285): both add-ons hook
-        // Cinematic Interactions' MenuActions, so they are tested side by side
-        localRuntime(files(rootProject.file("libs/dev/backpackcinematic-1.3.1.jar")))
         // Macaw's Furniture: item models bigger than a block, for checking items still fit their slots
         localRuntime("maven.modrinth:macaws-furniture:${prop("test.macaws_furniture")}")
         if (!project.hasProperty("noInventorySorter") && !ipn) {
@@ -104,6 +102,10 @@ dependencies {
         localRuntime("maven.modrinth:farmers-delight:${prop("test.farmers_delight")}")
         localRuntime("maven.modrinth:the-graveyard-fabric:${prop("test.graveyard")}")
         localRuntime("maven.modrinth:geckolib:${prop("test.geckolib")}")
+        // Mebahel's Draugr chest: a GeckoLib chest whose half-open lid hangs over where a chest's slots lie
+        localRuntime("maven.modrinth:JGgAstX9:${prop("test.draugr")}")
+        localRuntime("maven.modrinth:7PmL8Hql:${prop("test.mebahels_api")}")
+        localRuntime("maven.modrinth:HZwC68Ys:${prop("test.mebahels_core")}")
         localRuntime("maven.modrinth:villagerstradingplus:${prop("test.villagers_trading_plus")}")
     }
 }
