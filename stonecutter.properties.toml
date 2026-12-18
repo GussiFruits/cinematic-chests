@@ -3,7 +3,7 @@
 
 mod.id = "cinematicchests"
 mod.name = "Cinematic Chests"
-mod.version = "0.2.0"
+mod.version = "0.3.0"
 mod.group = "com.cinematicchests"
 mod.license = "MIT"
 
