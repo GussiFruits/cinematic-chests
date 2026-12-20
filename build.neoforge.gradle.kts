@@ -85,6 +85,8 @@ dependencies {
         localRuntime("maven.modrinth:sophisticated-storage:${prop("deps.sophisticated_storage")}")
         localRuntime("maven.modrinth:sophisticated-core:${prop("deps.sophisticated_core")}")
         localRuntime("maven.modrinth:sophisticated-backpacks:${prop("deps.sophisticated_backpacks")}")
+        // -Psodium: Sodium, which builds chunks itself (the backpack flap hides the shut bag there too)
+        if (project.hasProperty("sodium")) localRuntime("maven.modrinth:sodium:${prop("test.sodium")}")
         // Macaw's Furniture: item models bigger than a block, for checking items still fit their slots
         localRuntime("maven.modrinth:macaws-furniture:${prop("test.macaws_furniture")}")
         if (!project.hasProperty("noInventorySorter") && !ipn) {

@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -29,8 +30,8 @@ import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackContext;
 import net.p3pp3rf1y.sophisticatedbackpacks.util.PlayerInventoryProvider;
 
 /**
- * Server side of opening a worn Sophisticated backpack as a scene: the backpack key takes the bag off the player's back (or
- * wherever Sophisticated finds it: inventory, Curios) and sets it down on the ground beside them (in front where there is room) as a placed backpack,
+ * Server side of opening a worn or held Sophisticated backpack as a scene: the backpack key takes the bag off the player's back
+ * (or wherever Sophisticated finds it: inventory, Curios; using a bag in hand takes that one) and sets it down on the ground beside them (in front where there is room) as a placed backpack,
  * which is then worked like any placed one. Once the player is done with it, it goes back where it came from.
  * <p>
  * The bag is only ever in one place: taken out of its slot before the block is set, and out of the block (whose removal drops
@@ -69,21 +70,25 @@ public final class WornBackpacks {
      */
     public static boolean noRoom;
 
-    /** Sets the player's backpack down beside them; where, or null when it can't be (no bag, no room). */
+    /**
+     * Sets the player's backpack down beside them; where, or null when it can't be (no bag, no room). {@code hand}: the bag held
+     * in that hand ({@link InteractionHand} ordinal), or -1 for the first one Sophisticated's own key would open.
+     */
     @Nullable
-    public static BlockPos putDown(ServerPlayer player) {
+    public static BlockPos putDown(ServerPlayer player, int hand) {
         noRoom = false;
         if (DOWN.containsKey(player.getUUID())) return refused("one is already set down");
         if (!player.isAlive() || player.isSpectator() || !player.mayBuild()) return refused("can't build here");
         if (!player.onGround()) return refused("not on the ground");
         if (Sessions.get(player) != null) return refused("a scene is still open on the server");
         ServerLevel level = player.serverLevel();
-        // the first backpack Sophisticated's own key would open
+        // the bag in that hand, or the first backpack Sophisticated's own key would open
+        ItemStack held = hand >= 0 && hand < InteractionHand.values().length ? player.getItemInHand(InteractionHand.values()[hand]) : null;
         ItemStack[] found = {ItemStack.EMPTY};
         String[] where = new String[2];
         int[] slot = {-1};
         PlayerInventoryProvider.get().runOnBackpacks(player, (stack, handlerName, identifier, index) -> {
-            if (!(stack.getItem() instanceof BackpackItem)) return false;
+            if (!(stack.getItem() instanceof BackpackItem) || held != null && stack != held) return false;
             found[0] = stack;
             where[0] = handlerName;
             where[1] = identifier;

@@ -34,8 +34,8 @@ import net.neoforged.neoforge.client.model.data.ModelData;
 /**
  * A placed Sophisticated backpack opening in its scene: while its flap is open, the block's own model is left out of its chunk
  * (see {@link HiddenBlocks}) and the bag is drawn here instead, quad for quad from the same model (so its colours, upgrades and
- * tanks are all there), with its flap (the lip and its trims, the straps over it and the handle on top) turned over its back
- * edge to hang down the back. The clips stay on the body, so the straps come unbuckled.
+ * tanks are all there), with its flap (the lip and its trims, the straps over it with their clips, and the handle on top) turned over its back
+ * edge to hang down the back.
  * <p>
  * The bag runs on its own: a scene only says, frame by frame, that it wants it open ({@link #open}). When nothing does any
  * more (the scene closing, or moving over to the storage beside it, or gone), the flap comes down by itself; shut, the bag
@@ -58,10 +58,10 @@ public final class BagFlap {
     /** The most a frame moves the flap on (seconds): a hitch holds it back rather than skipping it. */
     private static final double MAX_STEP = 0.05;
 
-    // The flap in the model's own frame (sixteenths, the bag facing north): the lip, its trims, the straps over it and the
-    // carry handle on top of it, not the clips below or the body under it.
+    // The flap in the model's own frame (sixteenths, the bag facing north): the lip, its trims, the straps over it (with the
+    // clips hanging off their ends) and the carry handle on top of it, not the body under it.
     private static final float X0 = 3.25f / 16, X1 = 12.75f / 16;
-    private static final float Y0 = 8.25f / 16, Y1 = 14.5f / 16;
+    private static final float Y0 = 7f / 16, Y1 = 14.5f / 16;
     private static final float Z0 = 4.5f / 16, Z1 = 11.25f / 16;
     /** The hinge: the lip's back top edge. */
     private static final float HINGE_Y = 13.25f / 16, HINGE_Z = 10.75f / 16;

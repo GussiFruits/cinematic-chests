@@ -6,6 +6,17 @@ Each release's notes are taken from its section here (`## <version>`) for the Gi
 
 - **Fabric 1.21.11, 26.1.1, 26.1.2, 26.2 and 26.3.** Lootr and The Graveyard have no 26.1.1 build, so their storage opens in scenes from 26.1.2 on.
 
+## 0.3.2
+
+- **Fabric starts again.** 0.3.0 and 0.3.1 crashed Fabric at launch; the Forge and NeoForge-only parts are now kept out of
+  the Fabric jar.
+- **Backpacks held in hand open in scenes.** Using a Sophisticated backpack in your hand (in the air, or on a block that does
+  nothing with it) sets it down in front of you and opens it, as the backpack key does a worn one; it goes back to your hand
+  when you are done. Chests, doors and stations still open with a bag in hand, and sneaking still places it.
+- **Sodium and Embeddium.** An opening backpack's shut copy is no longer drawn over it. (Embeddium notes in its log that
+  Cinematic Chests changes how it builds chunks; that is this fix.)
+- The straps' clips flip with the flap, rather than staying on the front of the bag.
+
 ## 0.3.1
 
 - **Backpacks open their flap.** A Sophisticated backpack's scene now flips its flap (with the straps and handle) over the
