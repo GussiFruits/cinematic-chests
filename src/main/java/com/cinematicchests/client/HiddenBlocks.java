@@ -17,4 +17,10 @@ public final class HiddenBlocks {
     public static boolean hidden(BlockPos pos) {
         return !DRAWN.isEmpty() && DRAWN.containsKey(pos);
     }
+
+    /**
+     * Whether the block a chunk builder thread is about to draw is left out: for renderers told the block in one call and asked
+     * to draw it in the next (Embeddium).
+     */
+    public static final ThreadLocal<Boolean> SKIP_NEXT = ThreadLocal.withInitial(() -> false);
 }

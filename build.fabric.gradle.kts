@@ -95,7 +95,7 @@ tasks {
         inputs.properties(props)
         filesMatching("fabric.mod.json") { expand(props) }
         // the other loader's files
-        exclude("META-INF/neoforge.mods.toml", "META-INF/mods.toml", "pack.mcmeta")
+        exclude("META-INF/neoforge.mods.toml", "META-INF/mods.toml", "pack.mcmeta", "cinematicchests.forge.mixins.json")
     }
 
     withType<JavaCompile>().configureEach {

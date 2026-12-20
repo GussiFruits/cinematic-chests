@@ -7,12 +7,10 @@
     "AddonStationsAccessor",
     "DefinitionMixin",
     "MenuActionsMixin",
-    "ShulkerBoxBlockInvoker",
-    "StationEventsMixin"
+    "ShulkerBoxBlockInvoker"
   ],
   "client": [
     "AddonScenesMixin",
-    "BlockRenderDispatcherMixin",
     "ParticleEngineMixin",
     "ReachMixin",
     "SceneMixin",

@@ -71,6 +71,7 @@ legacyForge {
 mixin {
     add(sourceSets.main.get(), "${prop("mod.id")}.refmap.json")
     config("${prop("mod.id")}.mixins.json")
+    config("${prop("mod.id")}.forge.mixins.json")
 }
 
 dependencies {
@@ -94,6 +95,8 @@ dependencies {
         modRuntimeOnly("maven.modrinth:sophisticated-core:${prop("deps.sophisticated_core")}")
         modRuntimeOnly("maven.modrinth:sophisticated-backpacks:${prop("deps.sophisticated_backpacks")}")
         modRuntimeOnly("maven.modrinth:macaws-furniture:${prop("test.macaws_furniture")}")
+        // -Pembeddium: Embeddium, which builds chunks itself (the backpack flap hides the shut bag there too)
+        if (project.hasProperty("embeddium")) modRuntimeOnly("maven.modrinth:embeddium:${prop("test.embeddium")}")
         if (!project.hasProperty("noInventorySorter")) {
             modRuntimeOnly("curse.maven:inventory-sorter-240633:${prop("test.inventory_sorter_file")}")
         }
@@ -136,7 +139,7 @@ tasks {
         // Java 17, and the refmap the mixin annotation processor writes (Forge runs on SRG names)
         val modId = prop("mod.id")
         val refmapLine = "\"JAVA_17\",\n  \"refmap\": \"$modId.refmap.json\","
-        filesMatching("$modId.mixins.json") {
+        filesMatching(listOf("$modId.mixins.json", "$modId.forge.mixins.json")) {
             filter { line -> line.replace("\"JAVA_21\",", refmapLine) }
         }
         // the other loaders' files
@@ -145,7 +148,7 @@ tasks {
 
     // Forge 1.20.1 finds a mod's mixins through its jar manifest (not mods.toml)
     named<Jar>("jar") {
-        manifest.attributes("MixinConfigs" to "${prop("mod.id")}.mixins.json")
+        manifest.attributes("MixinConfigs" to "${prop("mod.id")}.mixins.json,${prop("mod.id")}.forge.mixins.json")
     }
 
     named("createMinecraftArtifacts") {

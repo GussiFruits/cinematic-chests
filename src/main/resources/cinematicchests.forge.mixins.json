@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.cinematicchests.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "StationEventsMixin"
+  ],
+  "client": [
+    "BlockRenderDispatcherMixin",
+    "EmbeddiumBlockRenderContextMixin",
+    "EmbeddiumBlockRendererMixin",
+    "MultiPlayerGameModeMixin",
+    "SodiumBlockRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -23,8 +23,8 @@ public final class ChestConfig {
             .comment("Storage blocks from other mods (which ones is set in cinematicchests-startup.toml)")
             .define("moddedContainers", true);
     public static final ModConfigSpec.BooleanValue WORN_BACKPACKS = BUILDER
-            .comment("Sophisticated Backpacks: the backpack key sets the worn backpack down in front of you and opens it as a scene;",
-                    "it goes back on when you are done. Off: the key opens the backpack's normal window.")
+            .comment("Sophisticated Backpacks: the backpack key (or using a backpack held in hand) sets the backpack down in front of",
+                    "you and opens it as a scene; it goes back where it was when you are done. Off: the backpack's normal window opens.")
             .define("wornBackpacks", true);
 
     static {
