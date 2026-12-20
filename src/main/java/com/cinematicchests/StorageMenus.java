@@ -92,6 +92,56 @@ public final class StorageMenus {
         //?}
     }
 
+    /**
+     * Shift-clicking a slot of the player's inventory into the storage, in its scene. Cinematic Interactions' own takes the move
+     * back when none of the menu's slots outside the player's inventory changed (so it never just shuffles the inventory). A
+     * mod that keeps some slots out of that list (Sophisticated Core's upgrade slots) loses nothing that way, and the player
+     * kept a copy of what went into them. Here the move is only taken back when the player's inventory still holds as many
+     * items as before: when something left it, it went into the storage.
+     */
+    public static void quickMove(ServerPlayer player, dev.dyslexic.cinematic.station.Sessions.Session session, int inventorySlot) {
+        AbstractContainerMenu menu = player.containerMenu;
+        if (!dev.dyslexic.cinematic.station.MenuActions.isOpen(session, menu) || !menu.stillValid(player) || player.isSpectator()) {
+            return;
+        }
+        Inventory inventory = player.getInventory();
+        int index = -1;
+        for (int i = 0; i < menu.slots.size(); i++) {
+            if (menu.slots.get(i).container == inventory && menu.slots.get(i).getContainerSlot() == inventorySlot) {
+                index = i;
+                break;
+            }
+        }
+        if (index < 0 || !menu.getSlot(index).hasItem()) {
+            return;
+        }
+        java.util.List<ItemStack> before = new java.util.ArrayList<>(menu.slots.size());
+        for (net.minecraft.world.inventory.Slot slot : menu.slots) before.add(slot.getItem().copy());
+        int held = inventoryCount(menu, inventory);
+        //? if >=26.1 {
+        /*menu.clicked(index, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, player);
+        *///?} else {
+        menu.clicked(index, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, player);
+        //?}
+        if (inventoryCount(menu, inventory) >= held) {
+            // nothing left the inventory: at most a shuffle within it, which is put back
+            for (int i = 0; i < menu.slots.size(); i++) {
+                net.minecraft.world.inventory.Slot slot = menu.slots.get(i);
+                if (slot.container == inventory && !ItemStack.matches(before.get(i), slot.getItem())) slot.set(before.get(i));
+            }
+        }
+        menu.broadcastChanges();
+    }
+
+    /** How many items the player's inventory slots of the menu hold. */
+    private static int inventoryCount(AbstractContainerMenu menu, Inventory inventory) {
+        int count = 0;
+        for (net.minecraft.world.inventory.Slot slot : menu.slots) {
+            if (slot.container == inventory) count += slot.getItem().getCount();
+        }
+        return count;
+    }
+
     /** A vanilla block's menu, or null when vanilla would not open it now (a cat on the chest, no room for a lid). */
     @Nullable
     public static MenuProvider provider(ServerPlayer player, BlockPos pos) {

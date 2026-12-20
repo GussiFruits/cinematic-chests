@@ -8,6 +8,8 @@ Each release's notes are taken from its section here (`## <version>`) for the Gi
 
 ## 0.3.2
 
+- **Fixed an item duplication.** Shift-clicking a Sophisticated upgrade from your inventory into storage in its scene put it
+  in the upgrade slot but left a copy in your inventory.
 - **Fabric starts again.** 0.3.0 and 0.3.1 crashed Fabric at launch; the Forge and NeoForge-only parts are now kept out of
   the Fabric jar.
 - **Backpacks held in hand open in scenes.** Using a Sophisticated backpack in your hand (in the air, or on a block that does

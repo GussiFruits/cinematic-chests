@@ -11,6 +11,7 @@ import net.minecraft.world.MenuProvider;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
@@ -32,6 +33,15 @@ public abstract class MenuActionsMixin {
         if (entry != null && !entry.vanilla()) {
             StorageMenus.useBlock(player, session.pos(), session.side());
             cir.setReturnValue(player.containerMenu != player.inventoryMenu && MenuActions.isOpen(session, player.containerMenu));
+        }
+    }
+
+    /** Shift-clicking into storage from its scene: {@link StorageMenus#quickMove}. */
+    @Inject(method = "quickMove", at = @At("HEAD"), cancellable = true)
+    private static void cinematicchests$quickMove(ServerPlayer player, Sessions.Session session, int slot, CallbackInfo ci) {
+        if (session.kind() == StationKind.ADDON && StorageBlocks.get(player.level().getBlockState(session.pos())) != null) {
+            StorageMenus.quickMove(player, session, slot);
+            ci.cancel();
         }
     }
 
