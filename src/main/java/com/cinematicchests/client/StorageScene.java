@@ -222,8 +222,16 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
     /** Which slots match the search, worked out again each tick or when the search changes (Quark's matching reads tooltips). */
     private final Map<Integer, Boolean> matchCache = new HashMap<>();
     private String matchQuery = "";
-    /** Scene clock when the menu (and so the contents) first arrived; -1 before. */
-    private double shownAt = -1;
+    /**
+     * Seconds the contents have been out (below 0, not yet): counted in steady frame steps from when the menu is here (a bag's
+     * from when its flap is open), so a hitch holds them back rather than skipping them on.
+     */
+    private double shownFor = -1;
+    /** The scene clock at the last frame step, and that step (see {@link #frameStep}). */
+    private double stepAt = -1;
+    private double step;
+    /** A placed backpack: its flap opens (see BagFlap) before the items come out. */
+    private final boolean bag;
     /** What the block held when the player stepped away: it settles back in as the scene closes. */
     private Map<Integer, ItemStack> leaving = Map.of();
 
@@ -246,6 +254,11 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
     public StorageScene(BlockPos pos, Direction side, BlockState state, Storage shape, Class<M> menuType, boolean high) {
         super(pos, side, menuType, 0);
         this.shape = shape;
+        //? if !fabric {
+        bag = com.cinematicchests.platform.Platform.INSTANCE.isModLoaded("sophisticatedbackpacks") && BagFlap.opens(state);
+        //?} else {
+        /*bag = false;
+        *///?}
         Vec3 up = new Vec3(0, 1, 0);
         boolean facingUp = !state.hasProperty(BlockStateProperties.FACING) || state.getValue(BlockStateProperties.FACING) == Direction.UP;
         partner = shape == Storage.CHEST ? doubleChestPartner(pos, state) : shape == Storage.COFFIN ? coffinPartner(pos, state) : null;
@@ -1573,21 +1586,31 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
     public void renderScene(PoseStack pose, MultiBufferSource buffers, Camera camera, int light) {
         if (outro()) {
             // the lid closes over them: they sink back in and are gone
-            float stay = (float) (1 - Anim.smoother(Anim.window(Scene.time / Scene.OUTRO_LENGTH, 0.0, 0.45)));
+            double outro = Scene.time / Scene.OUTRO_LENGTH;
+            float stay = (float) (1 - Anim.smoother(Anim.window(outro, 0.0, 0.45)));
             if (stay > 0.01f) {
                 drawItems(pose, buffers, camera, leaving, stay, -1, light, false);
             }
+            // a bag no longer asked open closes by itself (see BagFlap), however the scene ends
             return;
         }
         if (menu() == null) {
             return;
         }
+        // the flap opens as the menu comes in
+        openBag();
         layout();
         updatePanel();
-        if (shownAt < 0) {
-            shownAt = Scene.clock();
+        if (shownFor < 0 && (!bag || bagOpen())) {
+            // the contents come out as the menu comes in (a bag's once its flap is open)
+            shownFor = 0;
+        } else if (shownFor >= 0) {
+            shownFor += frameStep();
         }
-        float appear = (float) Anim.smoother(Anim.clamp01((Scene.clock() - shownAt) / 0.35));
+        if (shownFor < 0) {
+            return;
+        }
+        float appear = (float) Anim.smoother(Anim.clamp01(shownFor / 0.35));
         Map<Integer, ItemStack> items = new LinkedHashMap<>();
         for (int index : allSlots()) {
             items.put(index, slot(index));
@@ -1603,6 +1626,36 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
                         ItemPlacer.lying(ItemPlacer.awayYaw(side), 90), size, light);
             }
         }
+    }
+
+    /**
+     * Seconds the scene's animations move on this frame: the time since the last frame, however often the scene is drawn
+     * in one, and at most a twentieth of a second, so a hitch (a chunk being rebuilt, the menu coming in) holds them back
+     * rather than skipping them on.
+     */
+    private double frameStep() {
+        double now = Scene.clock();
+        if (now != stepAt) {
+            step = stepAt < 0 ? 0 : Math.min(now - stepAt, 0.05);
+            stepAt = now;
+        }
+        return step;
+    }
+
+    /** A bag's flap is wanted open, this frame. */
+    private void openBag() {
+        //? if !fabric {
+        if (bag) BagFlap.open(pos);
+        //?}
+    }
+
+    /** Whether a bag's flap is all the way open. */
+    private boolean bagOpen() {
+        //? if !fabric {
+        return BagFlap.isOpen(pos);
+        //?} else {
+        /*return true;
+        *///?}
     }
 
     /** The contents in their slots; {@code k} 0..1 how far they have come out (the scene opening or closing). */
@@ -1649,7 +1702,7 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
      */
     @Override
     public void renderScreen(GuiGraphics graphics, Font font, float alpha) {
-        if (outro() || menu() == null || shownAt < 0 || Scene.clock() - shownAt < 0.35) {
+        if (outro() || menu() == null || shownFor < 0.35) {
             return;
         }
         int color = (int) Math.round(Anim.clamp01(alpha) * 255) << 24 | 0xFFFFFF;
@@ -1797,7 +1850,8 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
      */
     @Override
     public void renderWorld(PoseStack pose, MultiBufferSource buffers, Vec3 camera, int light) {
-        if (menu() == null) {
+        if (menu() == null || shownFor < 0) {
+            // a bag's slots come once its flap is open
             return;
         }
         layout();

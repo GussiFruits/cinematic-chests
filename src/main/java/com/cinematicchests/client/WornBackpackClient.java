@@ -33,6 +33,7 @@ public final class WornBackpackClient {
     public static void tick() {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null || minecraft.level == null) {
+            BagFlap.clear();
             asked = -1;
             coming = null;
             return;
@@ -44,10 +45,17 @@ public final class WornBackpackClient {
                 coming = null;
                 if (!Scene.active()) {
                     StorageScene.setDownHere = at;
+                    // a reason is only given when the scene is turned down, not when it is put off (another scene closing)
+                    Scene.refused = "";
                     try {
                         Scene.begin(at, StationKind.ADDON);
                     } finally {
                         StorageScene.setDownHere = null;
+                    }
+                    if (!Scene.active() && Scene.refused != null && !Scene.refused.isEmpty()) {
+                        // Cinematic Interactions turned it down (out of reach, and said so): the bag goes back on rather than
+                        // waiting there. Had it opened the bag's window instead, that is on its way first and keeps the bag down.
+                        send(new BackpackPayloads.PutDown(true));
                     }
                 }
             } else if (++comingFor > WAIT) {
@@ -71,10 +79,14 @@ public final class WornBackpackClient {
             return;
         }
         asked = 0;
+        send(new BackpackPayloads.PutDown(false));
+    }
+
+    private static void send(BackpackPayloads.PutDown payload) {
         //? if forge {
-        /*com.cinematicchests.forge.CinematicChestsForge.CHANNEL.sendToServer(new BackpackPayloads.PutDown());
+        /*com.cinematicchests.forge.CinematicChestsForge.CHANNEL.sendToServer(payload);
         *///?} else {
-        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new BackpackPayloads.PutDown());
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(payload);
         //?}
     }
 

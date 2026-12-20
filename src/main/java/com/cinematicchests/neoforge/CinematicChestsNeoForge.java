@@ -72,6 +72,11 @@ public final class CinematicChestsNeoForge {
             modBus.addListener(RegisterKeyMappingsEvent.class, event -> ChestsClient.keys().forEach(event::register));
             if (ModList.get().isLoaded("sophisticatedbackpacks")) {
                 NeoForge.EVENT_BUS.addListener(ClientTickEvent.Pre.class, event -> WornBackpackClient.tick());
+                NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderLevelStageEvent.class, event -> {
+                    if (event.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+                        com.cinematicchests.client.BagFlap.renderStage(event.getPoseStack(), event.getCamera().getPosition());
+                    }
+                });
             }
         }
     }

@@ -12,6 +12,7 @@
   ],
   "client": [
     "AddonScenesMixin",
+    "BlockRenderDispatcherMixin",
     "ParticleEngineMixin",
     "ReachMixin",
     "SceneMixin",
