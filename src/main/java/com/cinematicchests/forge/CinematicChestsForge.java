@@ -95,6 +95,11 @@ public final class CinematicChestsForge {
                 MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.HIGHEST, false, (TickEvent.ClientTickEvent event) -> {
                     if (event.phase == TickEvent.Phase.START) WornBackpackClient.tick();
                 });
+                MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.RenderLevelStageEvent event) -> {
+                    if (event.getStage() == net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+                        com.cinematicchests.client.BagFlap.renderStage(event.getPoseStack(), event.getCamera().getPosition());
+                    }
+                });
             }
         }
     }

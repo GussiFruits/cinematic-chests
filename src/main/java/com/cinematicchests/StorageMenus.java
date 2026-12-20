@@ -44,6 +44,19 @@ public final class StorageMenus {
         Vec3 at = Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.5));
         //?}
         BlockHitResult hit = new BlockHitResult(at, face, pos, false);
+        // never a sneak-click, though the player may be crouched (a scene on low storage crouches them, and moving over keeps
+        // it): sneaking with an empty hand, a placed backpack is picked up rather than opened. Put back before the flag is
+        // sent anywhere, at the tick's end.
+        boolean sneaking = player.isShiftKeyDown();
+        player.setShiftKeyDown(false);
+        try {
+            use(player, level, state, hit);
+        } finally {
+            player.setShiftKeyDown(sneaking);
+        }
+    }
+
+    private static void use(ServerPlayer player, Level level, BlockState state, BlockHitResult hit) {
         // as vanilla does: the block's use with what is in the hand (here nothing) comes first, and its empty-hand use only if
         // that passes. Some blocks (Macaw's furniture) open their storage only from the first.
         //? if >=1.21.11 {

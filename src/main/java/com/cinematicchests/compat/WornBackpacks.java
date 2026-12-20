@@ -58,8 +58,8 @@ public final class WornBackpacks {
 
     /** Ticks a bag waits to be opened (the walk up to it, a slow connection) before it is picked back up. */
     private static final int OPEN_WAIT = 100;
-    /** Ticks after the player is done with it: the camera pulls back before the bag goes. */
-    private static final int AFTER_USE = 6;
+    /** Ticks after the player is done with it: its flap closes and the camera pulls back before the bag goes. */
+    private static final int AFTER_USE = 14;
 
     private static final Map<UUID, Down> DOWN = new HashMap<>();
 
@@ -167,8 +167,16 @@ public final class WornBackpacks {
         if (state.hasProperty(BlockStateProperties.WATERLOGGED)) {
             state = state.setValue(BlockStateProperties.WATERLOGGED, level.getFluidState(pos).getType() == Fluids.WATER);
         }
-        return level.isUnobstructed(state, pos, CollisionContext.empty()) ? state : null;
+        if (!level.isUnobstructed(state, pos, CollisionContext.empty())) return null;
+        // the bag is worked on its top, and Cinematic Interactions turns a scene down when that is out of reach of the
+        // player's feet (more than 0.6 below them: standing on a chest, a step down is a block and a bit), so such spots
+        // are passed over rather than set down on and refused
+        double top = pos.getY() + state.getShape(level, pos).max(Direction.Axis.Y) - player.getY();
+        return top >= LOWEST_TOP && top <= HIGHEST_TOP ? state : null;
     }
+
+    /** How far below and above the player's feet the bag's top may be (within Cinematic Interactions' reach, with a margin). */
+    private static final double LOWEST_TOP = -0.55, HIGHEST_TOP = 1.35;
 
     @Nullable
     private static BlockPos refused(String why) {
@@ -197,6 +205,12 @@ public final class WornBackpacks {
         } else if (down.used ? ++down.idle > AFTER_USE : down.age > OPEN_WAIT) {
             pickUp(player, down);
         }
+    }
+
+    /** Its scene didn't open (out of reach): the bag goes straight back on, unless it is being worked after all. */
+    public static void takeBack(ServerPlayer player) {
+        Down down = DOWN.get(player.getUUID());
+        if (down != null && !inUse(player, down.pos)) pickUp(player, down);
     }
 
     /** Leaving the game: the bag goes back on, so it is not left behind in the world. */

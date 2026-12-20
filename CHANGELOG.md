@@ -6,6 +6,15 @@ Each release's notes are taken from its section here (`## <version>`) for the Gi
 
 - **Fabric 1.21.11, 26.1.1, 26.1.2, 26.2 and 26.3.** Lootr and The Graveyard have no 26.1.1 build, so their storage opens in scenes from 26.1.2 on.
 
+## 0.3.1
+
+- **Backpacks open their flap.** A Sophisticated backpack's scene now flips its flap (with the straps and handle) over the
+  back of the bag before the items come out, and closes it again when you leave or move over to the storage beside it.
+- The backpack key no longer sets your worn backpack down where its scene can't be worked (a step down from the top of a
+  chest, say): it picks another spot, or says there's no room. If a scene is still turned down, the bag goes straight back on.
+- Moving over to a placed backpack from crouched-at storage opens it, rather than picking it up.
+- Items in a scene come out at a steady pace, however a frame hitches.
+
 ## 0.3.0
 
 - **Pages for big storage.** Storage bigger than the vanilla chest it looks like is shown a chest at a time, in rows of 9:

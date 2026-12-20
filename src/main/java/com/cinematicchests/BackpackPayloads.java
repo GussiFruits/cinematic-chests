@@ -15,13 +15,16 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 /**
  * Opening a worn Sophisticated backpack as a scene: the backpack key asks the server to set the bag down ({@link PutDown}),
  * and the server answers where it now stands, or that it couldn't be ({@link SetDown}), when the bag opens its normal way.
+ * Should its scene then not open (Cinematic Interactions finds it out of reach), the client asks for it back on at once.
  */
 public final class BackpackPayloads {
     private BackpackPayloads() {}
 
-    public record PutDown() implements CustomPacketPayload {
+    /** {@code back}: the bag set down is not to be opened after all; it goes back on (no answer). */
+    public record PutDown(boolean back) implements CustomPacketPayload {
         public static final Type<PutDown> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(CinematicChests.MODID, "put_down_backpack"));
-        public static final StreamCodec<FriendlyByteBuf, PutDown> STREAM_CODEC = StreamCodec.unit(new PutDown());
+        public static final StreamCodec<FriendlyByteBuf, PutDown> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.BOOL, PutDown::back, PutDown::new);
 
         @Override
         public Type<PutDown> type() {
@@ -30,6 +33,10 @@ public final class BackpackPayloads {
 
         public static void handle(PutDown payload, IPayloadContext context) {
             if (!(context.player() instanceof ServerPlayer player)) return;
+            if (payload.back()) {
+                if (net.neoforged.fml.ModList.get().isLoaded("sophisticatedbackpacks")) com.cinematicchests.compat.WornBackpacks.takeBack(player);
+                return;
+            }
             BlockPos pos = net.neoforged.fml.ModList.get().isLoaded("sophisticatedbackpacks")
                     ? com.cinematicchests.compat.WornBackpacks.putDown(player) : null;
             boolean noRoom = pos == null && net.neoforged.fml.ModList.get().isLoaded("sophisticatedbackpacks")
@@ -68,20 +75,28 @@ import net.minecraftforge.network.PacketDistributor;
 /^*
  * Opening a worn Sophisticated backpack as a scene: the backpack key asks the server to set the bag down ({@link PutDown}),
  * and the server answers where it now stands, or that it couldn't be ({@link SetDown}), when the bag opens its normal way.
+ * Should its scene then not open (Cinematic Interactions finds it out of reach), the client asks for it back on at once.
  ^/
 public final class BackpackPayloads {
     private BackpackPayloads() {}
 
-    public record PutDown() {
-        public void encode(FriendlyByteBuf buf) {}
+    /^* {@code back}: the bag set down is not to be opened after all; it goes back on (no answer). ^/
+    public record PutDown(boolean back) {
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeBoolean(back);
+        }
 
         public static PutDown decode(FriendlyByteBuf buf) {
-            return new PutDown();
+            return new PutDown(buf.readBoolean());
         }
 
         public static void handle(PutDown payload, Supplier<NetworkEvent.Context> context) {
             ServerPlayer player = context.get().getSender();
             if (player == null) return;
+            if (payload.back()) {
+                if (ModList.get().isLoaded("sophisticatedbackpacks")) com.cinematicchests.compat.WornBackpacks.takeBack(player);
+                return;
+            }
             boolean loaded = ModList.get().isLoaded("sophisticatedbackpacks");
             BlockPos pos = loaded ? com.cinematicchests.compat.WornBackpacks.putDown(player) : null;
             boolean noRoom = pos == null && loaded && com.cinematicchests.compat.WornBackpacks.noRoom;
