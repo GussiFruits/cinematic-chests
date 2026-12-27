@@ -23,6 +23,8 @@ repositories {
     // dev-time test mods only
     strictMaven("https://api.modrinth.com/maven", "Modrinth", "maven.modrinth")
     strictMaven("https://www.cursemaven.com", "CurseForge", "curse.maven")
+    // Sable Companion: compiled against only; Sable carries it
+    strictMaven("https://maven.ryanhcode.dev/releases", "ryanhcode", "dev.ryanhcode.sable-companion")
 }
 
 neoForge {
@@ -70,6 +72,10 @@ dependencies {
     compileOnly(files(cinematicJar))
     localRuntime(files(cinematicJar))
 
+    // Sable Companion (MIT): where blocks on Sable's ships are shown. Compiled against only, never bundled: Sable carries it,
+    // and without Sable it isn't touched (compat/SubLevels).
+    propOrNull("deps.sable_companion")?.let { compileOnly("dev.ryanhcode.sable-companion:sable-companion-common-$mc:$it") }
+
     // The Sophisticated support compiles against Sophisticated Core; it is only loaded when that mod is installed, so the
     // published jar works without it (an optional dependency).
     propOrNull("deps.sophisticated_core")?.let { compileOnly("maven.modrinth:sophisticated-core:$it") }
@@ -87,6 +93,15 @@ dependencies {
         localRuntime("maven.modrinth:sophisticated-backpacks:${prop("deps.sophisticated_backpacks")}")
         // -Psodium: Sodium, which builds chunks itself (the backpack flap hides the shut bag there too)
         if (project.hasProperty("sodium")) localRuntime("maven.modrinth:sodium:${prop("test.sodium")}")
+        // -Psable: Create: Aeronautics on Sable, whose ships are moving sub-levels (their blocks kept far out in the world)
+        if (project.hasProperty("sable")) {
+            localRuntime("maven.modrinth:create:${prop("test.create")}")
+            localRuntime("maven.modrinth:sable:${prop("test.sable")}")
+            localRuntime("maven.modrinth:create-aeronautics:${prop("test.create_aeronautics")}")
+            // Cinematic Sable (CurseForge only): CI scenes on Sable ships. Loaded when its jar is in libs/ (never committed).
+            rootProject.file("libs").listFiles { f -> f.name.startsWith("cinematic_sable_compat-") && f.name.endsWith(".jar") }
+                ?.forEach { localRuntime(files(it)) }
+        }
         // Macaw's Furniture: item models bigger than a block, for checking items still fit their slots
         localRuntime("maven.modrinth:macaws-furniture:${prop("test.macaws_furniture")}")
         if (!project.hasProperty("noInventorySorter") && !ipn) {

@@ -2,6 +2,8 @@
 package com.cinematicchests.neoforge;
 
 import com.cinematicchests.ChestConfig;
+import com.cinematicchests.ContainerSync;
+import com.cinematicchests.ContainersPayload;
 import com.cinematicchests.CinematicChests;
 import com.cinematicchests.BackpackPayloads;
 import com.cinematicchests.SetFilterSlotPayload;
@@ -16,13 +18,15 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
@@ -40,7 +44,15 @@ public final class CinematicChestsNeoForge {
         modBus.addListener(RegisterPayloadHandlersEvent.class, event -> event.registrar("1")
                 .playToServer(SetFilterSlotPayload.TYPE, SetFilterSlotPayload.STREAM_CODEC, SetFilterSlotPayload::handle)
                 .playToServer(BackpackPayloads.PutDown.TYPE, BackpackPayloads.PutDown.STREAM_CODEC, BackpackPayloads.PutDown::handle)
-                .playToClient(BackpackPayloads.SetDown.TYPE, BackpackPayloads.SetDown.STREAM_CODEC, BackpackPayloads.SetDown::handle));
+                .playToClient(BackpackPayloads.SetDown.TYPE, BackpackPayloads.SetDown.STREAM_CODEC, BackpackPayloads.SetDown::handle)
+                // the server's storage list
+                .playToClient(ContainersPayload.TYPE, ContainersPayload.STREAM_CODEC, (payload, context) -> payload.apply()));
+        // the storage list: built from the server's data when it starts and on /reload, sent as players join and after a reload
+        NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, event -> ContainerSync.reload(event.getServer().getResourceManager()));
+        NeoForge.EVENT_BUS.addListener(OnDatapackSyncEvent.class, event -> {
+            if (event.getPlayer() == null) ContainerSync.reload(event.getPlayerList().getServer().getResourceManager());
+            event.getRelevantPlayers().forEach(player -> PacketDistributor.sendToPlayer(player, ContainerSync.payload()));
+        });
         if (ModList.get().isLoaded("sophisticatedbackpacks")) {
             Backpacks.init();
         }
@@ -68,15 +80,25 @@ public final class CinematicChestsNeoForge {
     /** Kept apart so a dedicated server never loads the client classes it names. */
     private static final class Client {
         static void init(IEventBus modBus) {
-            modBus.addListener(FMLClientSetupEvent.class, event -> ChestsClient.registerScenes());
+            // leaving a server, its storage list goes with it
+            NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class,
+                    event -> {
+                        com.cinematicchests.StorageBlocks.clear();
+                        com.cinematicchests.client.Lids.clear();
+                    });
             modBus.addListener(RegisterKeyMappingsEvent.class, event -> ChestsClient.keys().forEach(event::register));
+            NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RegisterClientCommandsEvent.class,
+                    event -> event.getDispatcher().register(com.cinematicchests.client.Inspect.command()));
+            // lid files, from the resource packs
+            modBus.addListener(net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent.class, event -> event.registerReloadListener(
+                    (net.minecraft.server.packs.resources.ResourceManagerReloadListener) com.cinematicchests.client.Lids::reload));
+            NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderLevelStageEvent.class, event -> {
+                if (event.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+                    com.cinematicchests.client.Lids.renderStage(event.getPoseStack(), event.getCamera().getPosition());
+                }
+            });
             if (ModList.get().isLoaded("sophisticatedbackpacks")) {
                 NeoForge.EVENT_BUS.addListener(ClientTickEvent.Pre.class, event -> WornBackpackClient.tick());
-                NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderLevelStageEvent.class, event -> {
-                    if (event.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
-                        com.cinematicchests.client.BagFlap.renderStage(event.getPoseStack(), event.getCamera().getPosition());
-                    }
-                });
             }
         }
     }

@@ -3,7 +3,7 @@
 
 mod.id = "cinematicchests"
 mod.name = "Cinematic Chests"
-mod.version = "0.3.2"
+mod.version = "0.4.0"
 mod.group = "com.cinematicchests"
 mod.license = "MIT"
 
@@ -56,6 +56,8 @@ mod.mc_compat_neoforge = "[1.21.1]"
 mod.mc_compat_fabric = "1.21.1"
 deps.parchment_minecraft = "1.21.1"
 deps.parchment_mappings = "2024.11.17"
+# Sable Companion (Sable carries it): compiled against only, for blocks on Sable ships
+deps.sable_companion = "1.6.0"
 
 [neoforge."1.21.1"]
 deps.neoforge = "21.1.268"
@@ -76,6 +78,9 @@ test.inventory_sorter_file = "7188660"
 test.lootr = "SPOrIzX8"
 test.quark = "PVhkl2hW"
 test.sodium = "npJ9iftz"
+test.create = "UjX6dr61"
+test.sable = "vmXpTRHT"
+test.create_aeronautics = "demX2roU"
 test.zeta = "K1ud4eOu"
 test.farmers_delight = "XTVZDOol"
 test.graveyard = "cA7hmRfp"

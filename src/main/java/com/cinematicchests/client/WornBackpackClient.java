@@ -40,7 +40,7 @@ public final class WornBackpackClient {
     public static void tick() {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null || minecraft.level == null) {
-            BagFlap.clear();
+            Lids.clear();
             asked = -1;
             coming = null;
             return;

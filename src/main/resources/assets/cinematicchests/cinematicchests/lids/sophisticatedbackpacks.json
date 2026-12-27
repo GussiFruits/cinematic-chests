@@ -1,0 +1,37 @@
+{
+  "lids": [
+    {
+      "requires": "sophisticatedbackpacks",
+      "blocks": ["sophisticatedbackpacks:*backpack"],
+      "when": { "sleeping_bag": "false" },
+      "part": { "from": [3.25, 7, 4.5], "to": [12.75, 14.5, 11.25] },
+      "hinge": { "y": 13.25, "z": 10.75 },
+      "angle": 265,
+      "time": 0.5,
+      "blank_faces": { "texture": "sophisticatedbackpacks:block/backpack_cloth", "tint": 0 },
+      "lining": [
+        { "x": [4.25, 11.75], "top": 13.25, "bottom": 9.25 },
+        { "x": [4.5, 5.5], "z": [4.5, 11.25], "top": 13.5, "bottom": 9 },
+        { "x": [10.5, 11.5], "z": [4.5, 11.25], "top": 13.5, "bottom": 9 }
+      ]
+    },
+    {
+      "requires": "sophisticatedbackpacks",
+      "blocks": ["sophisticatedbackpacks:*backpack"],
+      "when": { "sleeping_bag": "true" },
+      "parts": [
+        { "from": [3.25, 7, 4.5], "to": [12.75, 14.5, 11.25] },
+        { "from": [2, 12.5, 3.5], "to": [14, 17.625, 7.875] }
+      ],
+      "hinge": { "y": 13.25, "z": 10.75 },
+      "angle": 185,
+      "time": 0.6,
+      "blank_faces": { "texture": "sophisticatedbackpacks:block/backpack_cloth", "tint": 0 },
+      "lining": [
+        { "x": [4.25, 11.75], "top": 13.25, "bottom": 9.25 },
+        { "x": [4.5, 5.5], "z": [4.5, 11.25], "top": 13.5, "bottom": 9 },
+        { "x": [10.5, 11.5], "z": [4.5, 11.25], "top": 13.5, "bottom": 9 }
+      ]
+    }
+  ]
+}

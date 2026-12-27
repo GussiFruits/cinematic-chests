@@ -223,15 +223,15 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
     private final Map<Integer, Boolean> matchCache = new HashMap<>();
     private String matchQuery = "";
     /**
-     * Seconds the contents have been out (below 0, not yet): counted in steady frame steps from when the menu is here (a bag's
-     * from when its flap is open), so a hitch holds them back rather than skipping them on.
+     * Seconds the contents have been out (below 0, not yet): counted in steady frame steps from when the menu is here (a lidded block's
+     * from when its lid is open), so a hitch holds them back rather than skipping them on.
      */
     private double shownFor = -1;
     /** The scene clock at the last frame step, and that step (see {@link #frameStep}). */
     private double stepAt = -1;
     private double step;
-    /** A placed backpack: its flap opens (see BagFlap) before the items come out. */
-    private final boolean bag;
+    /** A lid that opens (see Lids) before the items come out; null for none. */
+    private final com.cinematicchests.LidRule lid;
     /** What the block held when the player stepped away: it settles back in as the scene closes. */
     private Map<Integer, ItemStack> leaving = Map.of();
 
@@ -240,10 +240,12 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
 
     /**
      * Whether storage worked on top (a chest, a barrel facing up) at {@code pos} is too high to look into from {@code feet}: it
-     * is worked from its front instead, as when something stands on it.
+     * is worked from its front instead, as when something stands on it. Measured where the block is shown, which on a Sable
+     * ship is not where it is kept.
      */
-    public static boolean tooHighForTop(BlockPos pos, double feet) {
-        return pos.getY() + BOX_ITEM_Y - feet > TOP_REACH_UP;
+    public static boolean tooHighForTop(net.minecraft.world.level.Level level, BlockPos pos, double feet) {
+        Vec3 work = com.cinematicchests.compat.SubLevels.inWorld(level, Vec3.atBottomCenterOf(pos).add(0, BOX_ITEM_Y, 0));
+        return work.y - feet > TOP_REACH_UP;
     }
 
     public StorageScene(BlockPos pos, Direction side, BlockState state, Storage shape, Class<M> menuType) {
@@ -255,9 +257,9 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         super(pos, side, menuType, 0);
         this.shape = shape;
         //? if !fabric {
-        bag = com.cinematicchests.platform.Platform.INSTANCE.isModLoaded("sophisticatedbackpacks") && BagFlap.opens(state);
+        lid = Lids.forState(state);
         //?} else {
-        /*bag = false;
+        /*lid = null;
         *///?}
         Vec3 up = new Vec3(0, 1, 0);
         boolean facingUp = !state.hasProperty(BlockStateProperties.FACING) || state.getValue(BlockStateProperties.FACING) == Direction.UP;
@@ -1591,18 +1593,18 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
             if (stay > 0.01f) {
                 drawItems(pose, buffers, camera, leaving, stay, -1, light, false);
             }
-            // a bag no longer asked open closes by itself (see BagFlap), however the scene ends
+            // a lid no longer asked open closes by itself (see Lids), however the scene ends
             return;
         }
         if (menu() == null) {
             return;
         }
-        // the flap opens as the menu comes in
-        openBag();
+        // the lid opens as the menu comes in
+        openLid();
         layout();
         updatePanel();
-        if (shownFor < 0 && (!bag || bagOpen())) {
-            // the contents come out as the menu comes in (a bag's once its flap is open)
+        if (shownFor < 0 && (lid == null || lidOpen())) {
+            // the contents come out as the menu comes in (once its lid is open, if it has one)
             shownFor = 0;
         } else if (shownFor >= 0) {
             shownFor += frameStep();
@@ -1642,17 +1644,17 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         return step;
     }
 
-    /** A bag's flap is wanted open, this frame. */
-    private void openBag() {
+    /** The lid is wanted open, this frame. */
+    private void openLid() {
         //? if !fabric {
-        if (bag) BagFlap.open(pos);
+        if (lid != null) Lids.open(pos, lid);
         //?}
     }
 
-    /** Whether a bag's flap is all the way open. */
-    private boolean bagOpen() {
+    /** Whether the lid is all the way open. */
+    private boolean lidOpen() {
         //? if !fabric {
-        return BagFlap.isOpen(pos);
+        return Lids.isOpen(pos);
         //?} else {
         /*return true;
         *///?}
@@ -1851,7 +1853,7 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
     @Override
     public void renderWorld(PoseStack pose, MultiBufferSource buffers, Vec3 camera, int light) {
         if (menu() == null || shownFor < 0) {
-            // a bag's slots come once its flap is open
+            // a lidded block's slots come once its lid is open
             return;
         }
         layout();

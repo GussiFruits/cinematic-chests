@@ -2,8 +2,28 @@
 
 Each release's notes are taken from its section here (`## <version>`) for the GitHub release and the CurseForge file.
 
-## Unreleased
+## 0.4.0
 
+Cinematic Chests is now a toolkit: other mods' storage is described in data files, so anyone can add support for a mod in
+a data pack, a resource pack or their own add-on, without waiting for an update here.
+
+- **Container files.** `data/<namespace>/cinematicchests/containers/*.json` say which blocks open in scenes and how
+  (chest, barrel, shulker, front, top or coffin; which side is the front). The server reads them at startup and on
+  `/reload` and sends the list to players, so a server's data pack works for everyone on it. The mods this add-on already
+  supported (Sophisticated Storage and Backpacks, Farmer's Delight, Macaw's Furniture, The Graveyard, Mebahel's Draugr) are
+  now files of its own, and the `extraContainers` config still works on top.
+- **Lid files.** `assets/<namespace>/cinematicchests/lids/*.json` make a part of a block's model swing open in its scene
+  before the items come out, as the backpack's flap does: its boxes, hinge, angle and time, which block states it is for,
+  undersides to line, and what to paint faces the model left blank.
+- **`/cinematicchests inspect`** says what the block you look at is to this mod: its id and state, the container rule and
+  lid it got, and its station. **`/cinematicchests holdopen`** holds a lid open, no scene needed, to look at it from every
+  side.
+- **Backpacks with a sleeping bag open too.** The flap folds back with the rolled bag on it.
+- **The open flap no longer shows holes or white patches.** Faces of the backpack never meant to be seen are filled in,
+  the straps' undersides included.
+- **Sable (Create: Aeronautics ships).** Chests and barrels on a ship open from the top as they do on the ground, rather
+  than always from the side: their height is now measured where the ship shows them. Scenes on ships need Cinematic
+  Interactions to work there, which the Cinematic Sable add-on does.
 - **Fabric 1.21.11, 26.1.1, 26.1.2, 26.2 and 26.3.** Lootr and The Graveyard have no 26.1.1 build, so their storage opens in scenes from 26.1.2 on.
 
 ## 0.3.2

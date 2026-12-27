@@ -20,7 +20,7 @@ public final class ChestsClient {
         return keys;
     }
 
-    /** Runs after the stations are registered ({@link com.cinematicchests.CinematicChests#setup}). */
+    /** Runs after the stations the server sent are registered ({@link com.cinematicchests.ContainersPayload#apply}). */
     public static void registerScenes() {
         for (StorageBlocks.Entry entry : StorageBlocks.entries()) {
             if (AddonStations.byId(entry.sceneId()) == null) {
@@ -36,6 +36,6 @@ public final class ChestsClient {
         @SuppressWarnings("unchecked")
         Class<M> menuClass = (Class<M>) entry.menuClass();
         // a chest above the head is worked from its front, as one with something on top
-        return new StorageScene<>(pos, side, state, entry.shape(), menuClass, StorageScene.tooHighForTop(pos, player.getY()));
+        return new StorageScene<>(pos, side, state, entry.shape(), menuClass, StorageScene.tooHighForTop(player.level(), pos, player.getY()));
     }
 }

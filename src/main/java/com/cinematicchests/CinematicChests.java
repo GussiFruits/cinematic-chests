@@ -14,15 +14,15 @@ public final class CinematicChests {
     private CinematicChests() {}
 
     /**
-     * Registers the storage stations; on both sides alike, as the server starts the session and the client plays the scene.
-     * Runs once: a loader may reach it from more than one place.
+     * Startup checks, once every mod's blocks are registered. The storage stations themselves are registered when a server's
+     * data loads ({@link ContainerSync}), and on the client when that server sends them. Runs once: a loader may reach it from
+     * more than one place.
      */
     public static synchronized void setup() {
         if (setUp) {
             return;
         }
         setUp = true;
-        StorageBlocks.registerStations();
         if (Platform.INSTANCE.isDevelopment()) {
             // dev only: load the patched host classes now, so a mixin that no longer fits fails at startup, not in play
             loadForMixinCheck("dev.dyslexic.cinematic.station.MenuActions");

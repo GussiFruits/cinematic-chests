@@ -1,0 +1,7 @@
+{
+  "containers": [
+    { "requires": "sophisticatedstorage", "blocks": ["sophisticatedstorage:*chest"], "shape": "chest" },
+    { "requires": "sophisticatedstorage", "blocks": ["sophisticatedstorage:*barrel"], "shape": "barrel" },
+    { "requires": "sophisticatedstorage", "blocks": ["sophisticatedstorage:*shulker_box"], "shape": "shulker" }
+  ]
+}
