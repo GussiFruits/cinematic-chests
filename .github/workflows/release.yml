@@ -1,0 +1,106 @@
+name: Release Unpacked
+
+# Pushing a tag like unpacked-v0.1.0 (on the unpacked branch) builds the add-on's one jar, makes a GitHub release with it, and
+# uploads it to the add-on's own CurseForge and Modrinth projects. The tag must match mod_version in gradle.properties, and
+# CHANGELOG.md must have a '## <version>' section: it becomes the release notes everywhere.
+#
+# Each upload runs only once its project id is set as a repository variable (Settings → Secrets and variables → Actions →
+# Variables): UNPACKED_CURSEFORGE_ID and UNPACKED_MODRINTH_ID. The tokens are the main mod's CURSEFORGE_TOKEN and
+# MODRINTH_TOKEN secrets.
+on:
+  push:
+    tags: ["unpacked-v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: release
+    env:
+      CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+      CURSEFORGE_ID: ${{ vars.UNPACKED_CURSEFORGE_ID }}
+      MODRINTH_ID: ${{ vars.UNPACKED_MODRINTH_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches the version
+        run: |
+          version=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
+          if [ "unpacked-v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match mod_version=$version in gradle.properties"; exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        run: ./gradlew addonJar
+
+      - name: Release notes from CHANGELOG.md
+        run: |
+          awk -v v="## $VERSION" '$0 == v {on=1; next} on && /^## / {exit} on' CHANGELOG.md > release-notes.md
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "CHANGELOG.md has no section '## $VERSION'"; exit 1
+          fi
+          cat release-notes.md
+
+      - name: GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Cinematic Chests - Unpacked ${{ env.VERSION }}
+          files: build/libs/cinematicchests-unpacked-${{ env.VERSION }}.jar
+          prerelease: true
+          body_path: release-notes.md
+
+      # One jar for every loader: it is only data. Listed for the versions Cinematic Chests itself is released for.
+      - name: Upload to CurseForge
+        if: env.CURSEFORGE_TOKEN != '' && env.CURSEFORGE_ID != ''
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          curseforge-id: ${{ env.CURSEFORGE_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          files: build/libs/cinematicchests-unpacked-${{ env.VERSION }}.jar
+          name: Cinematic Chests - Unpacked ${{ env.VERSION }}
+          version: ${{ env.VERSION }}
+          version-type: beta
+          changelog-file: release-notes.md
+          loaders: |
+            forge
+            neoforge
+            fabric
+          game-versions: |
+            1.20.1
+            1.21.1
+          dependencies: |
+            cinematic-chests(required){curseforge:1832434}
+            travelers-backpack(optional){curseforge:travelers-backpack}
+
+      - name: Upload to Modrinth
+        if: env.MODRINTH_TOKEN != '' && env.MODRINTH_ID != ''
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          modrinth-id: ${{ env.MODRINTH_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          files: build/libs/cinematicchests-unpacked-${{ env.VERSION }}.jar
+          name: Cinematic Chests - Unpacked ${{ env.VERSION }}
+          version: ${{ env.VERSION }}
+          version-type: beta
+          changelog-file: release-notes.md
+          loaders: |
+            forge
+            neoforge
+            fabric
+          game-versions: |
+            1.20.1
+            1.21.1
+          dependencies: |
+            cinematic-chests(required){modrinth:Dx49mDYK}
+            travelers-backpack(optional){modrinth:travelersbackpack}
