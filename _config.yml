@@ -1,0 +1,25 @@
+title: Cinematic Chests Wiki
+description: Storage as first-person scenes, for Cinematic Interactions.
+baseurl: "/cinematic-chests"
+url: "https://gussifruits.github.io"
+
+remote_theme: just-the-docs/just-the-docs@v0.10.1
+plugins:
+  - jekyll-remote-theme
+
+color_scheme: dark
+search_enabled: true
+heading_anchors: true
+
+aux_links:
+  "GitHub": "https://github.com/GussiFruits/cinematic-chests"
+  "CurseForge": "https://www.curseforge.com/projects/1832434"
+aux_links_new_tab: true
+
+back_to_top: true
+back_to_top_text: "Back to top"
+
+footer_content: "Cinematic Chests is made by GussiFruits. Cinematic Interactions is by Southware. This is an unofficial add-on, not affiliated with Southware or with the authors of the mods it supports."
+
+exclude:
+  - README.md
