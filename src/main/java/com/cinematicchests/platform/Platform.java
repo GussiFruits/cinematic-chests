@@ -19,4 +19,13 @@ public interface Platform {
 
     /** Whether this is the client (not a dedicated server). */
     boolean isClient();
+
+    /**
+     * The fluid container on the player's cursor (in their open menu) poured into the block's tanks on {@code side}, or, empty,
+     * filled from them; whether anything moved.
+     */
+    default boolean clickTank(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos,
+                              @javax.annotation.Nullable net.minecraft.core.Direction side) {
+        return false;
+    }
 }

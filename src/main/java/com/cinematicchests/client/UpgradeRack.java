@@ -51,6 +51,13 @@ public interface UpgradeRack {
         return null;
     }
 
+    /** Short text laid on upgrade {@code i}'s panel, centred on {column, row} of its layout (fractions too): what its slots are for. */
+    record Caption(double col, double row, Component text) {}
+
+    default List<Caption> captions(int i) {
+        return List.of();
+    }
+
     /** Where upgrade {@code i}'s cooking arrow sits, {column, row} in its layout (the flame sits a column before it); null for none. */
     @Nullable
     default int[] gaugeAt(int i) {

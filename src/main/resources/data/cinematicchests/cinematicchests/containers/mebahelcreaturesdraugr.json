@@ -1,0 +1,5 @@
+{
+  "requires": "mebahelcreaturesdraugr",
+  "blocks": ["mebahelcreaturesdraugr:draugr_chest"],
+  "shape": "front"
+}

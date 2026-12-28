@@ -49,5 +49,31 @@ public final class FabricClientPlatform implements ClientPlatform {
     public void sendToServer(CustomPacketPayload payload) {
         ClientPlayNetworking.send(payload);
     }
+
+    @Override
+    public void clickTank(int containerId, BlockPos pos, int side) {
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.cinematicchests.TankClickPayload(containerId, pos, side));
+    }
+
+    @Override
+    public java.util.List<com.cinematicchests.client.Tanks.Tank> tanks(net.minecraft.world.level.Level level, BlockPos pos,
+                                                                        @javax.annotation.Nullable net.minecraft.core.Direction side) {
+        net.fabricmc.fabric.api.transfer.v1.storage.Storage<net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant> storage =
+                net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage.SIDED.find(level, pos, side);
+        if (storage == null) return java.util.List.of();
+        java.util.List<com.cinematicchests.client.Tanks.Tank> out = new java.util.ArrayList<>();
+        // amounts in droplets, 81 to the millibucket
+        for (net.fabricmc.fabric.api.transfer.v1.storage.StorageView<net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant> view : storage) {
+            long capacity = view.getCapacity() / 81;
+            if (capacity <= 0) continue;
+            net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant fluid = view.getResource();
+            boolean empty = view.isResourceBlank() || view.getAmount() <= 0;
+            int tint = empty ? -1 : net.fabricmc.fabric.api.transfer.v1.client.fluid.FluidVariantRendering.getColor(fluid);
+            out.add(new com.cinematicchests.client.Tanks.Tank(empty ? net.minecraft.world.level.material.Fluids.EMPTY : fluid.getFluid(),
+                    empty ? 0 : view.getAmount() / 81, capacity, tint,
+                    net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes.getName(fluid)));
+        }
+        return out;
+    }
 }
 *///?}

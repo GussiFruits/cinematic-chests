@@ -42,11 +42,26 @@ jobs:
           echo "450633a9df4f5735ca484beb7168343e3919e182a08fd915fc13e2edb24b0443  libs/cinematic-interactions-forge-1.20.1-0.18.30.jar" | sha256sum -c -
           echo "4a6bb18685bb8adbd2ee08a242b08088dbd5d9ddf0bf1c3d140269107ba4d7c5  libs/cinematic-interactions-neoforge-1.21.1-0.18.30.jar" | sha256sum -c -
           echo "4684136f364494a4a50eae4eace58bd9a191474f9d4aa9a052245fe04b86fbc1  libs/cinematic-interactions-fabric-1.21.1-0.18.30.jar" | sha256sum -c -
+          curl -fsSL -A "cinematicchests-ci" -o libs/cinematic-interactions-fabric-1.21.11-0.18.30.jar \
+            "https://www.curseforge.com/api/v1/mods/1743441/files/9345424/download"
+          curl -fsSL -A "cinematicchests-ci" -o libs/cinematic-interactions-fabric-26.1.1-0.18.30.jar \
+            "https://www.curseforge.com/api/v1/mods/1743441/files/9345431/download"
+          curl -fsSL -A "cinematicchests-ci" -o libs/cinematic-interactions-fabric-26.1.2-0.18.30.jar \
+            "https://www.curseforge.com/api/v1/mods/1743441/files/9345434/download"
+          curl -fsSL -A "cinematicchests-ci" -o libs/cinematic-interactions-fabric-26.2-0.18.30.jar \
+            "https://www.curseforge.com/api/v1/mods/1743441/files/9345438/download"
+          curl -fsSL -A "cinematicchests-ci" -o libs/cinematic-interactions-fabric-26.3-0.18.30.jar \
+            "https://www.curseforge.com/api/v1/mods/1743441/files/9345442/download"
+          echo "01c27cc7babe55a956680fe1c1743b064ce856da8cac2030ac4871a8750a6c30  libs/cinematic-interactions-fabric-1.21.11-0.18.30.jar" | sha256sum -c -
+          echo "75c6801ff50aabc353350c5b956221bdd7b847eb3fd09287b4bd20373cee05db  libs/cinematic-interactions-fabric-26.1.1-0.18.30.jar" | sha256sum -c -
+          echo "441f7c8c6f386f188e9e31488643da8b68f35aa6affadde0abecb96f60be36f3  libs/cinematic-interactions-fabric-26.1.2-0.18.30.jar" | sha256sum -c -
+          echo "6b1dc747f7e3dde6ac2b36045ed2bf7a703a4c24c47f8c3f167779ad66201ec3  libs/cinematic-interactions-fabric-26.2-0.18.30.jar" | sha256sum -c -
+          echo "bb74ca7d2b70f26df192fff98ccb306e025b616410b01e7e3d98f8242aec1d70  libs/cinematic-interactions-fabric-26.3-0.18.30.jar" | sha256sum -c -
 
-      # The released versions only (the later ones are built once their Cinematic Interactions jars are downloaded here too).
+      # Every version that is released.
       # -Pbare: the dev-only test mods are left out; the published jar never contains them anyway
       - name: Build
-        run: ./gradlew :1.20.1-forge:build :1.21.1-neoforge:build :1.21.1-fabric:build -Pbare --no-configuration-cache -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64
+        run: ./gradlew :1.20.1-forge:build :1.21.1-neoforge:build :1.21.1-fabric:build :1.21.11-fabric:build :26.1.1-fabric:build :26.1.2-fabric:build :26.2-fabric:build :26.3-fabric:build -Pbare --no-configuration-cache -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64
 
       - uses: actions/upload-artifact@v4
         with:
@@ -55,4 +70,9 @@ jobs:
             versions/1.20.1-forge/build/libs/*.jar
             versions/1.21.1-neoforge/build/libs/*.jar
             versions/1.21.1-fabric/build/libs/*.jar
+            versions/1.21.11-fabric/build/libs/*.jar
+            versions/26.1.1-fabric/build/libs/*.jar
+            versions/26.1.2-fabric/build/libs/*.jar
+            versions/26.2-fabric/build/libs/*.jar
+            versions/26.3-fabric/build/libs/*.jar
           if-no-files-found: error

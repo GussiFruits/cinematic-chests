@@ -1,0 +1,13 @@
+{
+  "containers": [
+    {
+      "requires": "mcwfurnitures",
+      "blocks": ["mcwfurnitures:*drawer", "mcwfurnitures:*wardrobe", "mcwfurnitures:*cupboard", "mcwfurnitures:*bookshelf"],
+      "shape": "front",
+      "front": "cw",
+      "item_turn": 2
+    },
+    { "requires": "mcwfurnitures", "blocks": ["mcwfurnitures:*counter"], "shape": "front", "front": "back", "item_turn": 1 },
+    { "requires": "mcwfurnitures", "blocks": ["mcwfurnitures:*kitchen_cabinet"], "shape": "front", "front": "back", "item_turn": 2 }
+  ]
+}

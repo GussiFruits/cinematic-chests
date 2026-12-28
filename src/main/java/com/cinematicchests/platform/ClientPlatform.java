@@ -49,6 +49,18 @@ public interface ClientPlatform {
         return null;
     }
 
+    /**
+     * The fluid tanks the block at {@code pos} shows through the loader's fluid handler from {@code side} (null: the block as
+     * a whole), as the client knows them; none when it has no fluid handler.
+     */
+    default java.util.List<com.cinematicchests.client.Tanks.Tank> tanks(net.minecraft.world.level.Level level, BlockPos pos,
+                                                                        @Nullable net.minecraft.core.Direction side) {
+        return java.util.List.of();
+    }
+
+    /** Asks the server to pour the cursor's fluid container into the block's tanks on {@code side} (-1: none), or fill it from them. */
+    default void clickTank(int containerId, BlockPos pos, int side) {}
+
     /** Whether a menu slot is a filter slot (Sophisticated's), which holds a pattern rather than an item. */
     default boolean isFilterSlot(AbstractContainerMenu menu, int index) {
         return false;

@@ -88,6 +88,30 @@ public final class ForgeClientPlatform implements ClientPlatform {
     }
 
     @Override
+    public java.util.List<com.cinematicchests.client.Tanks.Tank> tanks(net.minecraft.world.level.Level level, BlockPos pos, @Nullable Direction side) {
+        net.minecraft.world.level.block.entity.BlockEntity entity = level.getBlockEntity(pos);
+        if (entity == null) return java.util.List.of();
+        net.minecraftforge.fluids.capability.IFluidHandler handler =
+                entity.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER, side).resolve().orElse(null);
+        if (handler == null) return java.util.List.of();
+        java.util.List<com.cinematicchests.client.Tanks.Tank> out = new java.util.ArrayList<>();
+        for (int i = 0; i < handler.getTanks(); i++) {
+            int capacity = handler.getTankCapacity(i);
+            if (capacity <= 0) continue;
+            net.minecraftforge.fluids.FluidStack fluid = handler.getFluidInTank(i);
+            int tint = fluid.isEmpty() ? -1
+                    : net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions.of(fluid.getFluid()).getTintColor(fluid);
+            out.add(new com.cinematicchests.client.Tanks.Tank(fluid.getFluid(), fluid.getAmount(), capacity, tint, fluid.getDisplayName()));
+        }
+        return out;
+    }
+
+    @Override
+    public void clickTank(int containerId, net.minecraft.core.BlockPos pos, int side) {
+        com.cinematicchests.forge.CinematicChestsForge.CHANNEL.sendToServer(new com.cinematicchests.TankClickPayload(containerId, pos, side));
+    }
+
+    @Override
     public boolean setFilterSlot(AbstractContainerMenu menu, int slot, ItemStack pattern) {
         if (!sophisticated()) {
             return false;

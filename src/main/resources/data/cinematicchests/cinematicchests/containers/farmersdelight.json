@@ -1,0 +1,5 @@
+{
+  "requires": "farmersdelight",
+  "blocks": ["farmersdelight:*_cabinet"],
+  "shape": "front"
+}

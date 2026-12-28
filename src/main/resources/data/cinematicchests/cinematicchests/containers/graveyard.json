@@ -1,0 +1,5 @@
+{
+  "requires": "graveyard",
+  "blocks": ["graveyard:*_coffin", "graveyard:sarcophagus"],
+  "shape": "coffin"
+}

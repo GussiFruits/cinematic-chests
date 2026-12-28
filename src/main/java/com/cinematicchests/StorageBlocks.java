@@ -25,10 +25,12 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Which blocks get a storage scene, and how. Vanilla's chests, ender chest, barrel and shulker boxes are always in; blocks from
- * other mods come in by detection (they extend those vanilla classes) or by name in the startup config.
+ * other mods come in by detection (they extend those vanilla classes), by container files ({@link ContainerRule}: this mod's
+ * own for the mods it supports, and any a data pack or another mod adds), or by name in the {@code extraContainers} config.
  * <p>
- * Built once in common setup, identically on server and client (the same mods and the same startup config give the same list):
- * Cinematic Interactions needs both sides to agree on which blocks are stations.
+ * The server builds the list whenever its data is loaded (starting, and on {@code /reload}) and sends it to every player
+ * ({@link Synced}); the client registers what it was sent. Cinematic Interactions needs both sides to agree on which blocks
+ * are stations, and this way they always do, whatever is installed on each.
  */
 public final class StorageBlocks {
     private StorageBlocks() {}
@@ -40,8 +42,12 @@ public final class StorageBlocks {
      *                from: some mods' models face another way than their facing property (Macaw's furniture)
      * @param itemTurn quarter turns clockwise that bring the front of the block's item model to where a vanilla model has its
      *                front, so that the item shows its front in a scene
+     * @param source  where it comes from: vanilla, detected, a container file's id, or config
+     * @param slots   which of the block's own slots its scene shows ({@link ContainerRule#slots}); empty for all
+     * @param tanks   the sides its fluid tanks are read from ({@link ContainerRule#tanks})
      */
-    public record Entry(Block block, Storage shape, boolean vanilla, ResourceLocation sceneId, int turn, int itemTurn) {
+    public record Entry(Block block, Storage shape, boolean vanilla, ResourceLocation sceneId, int turn, int itemTurn, String source,
+                        String slots, String tanks) {
         /** The sides the scene can be worked from. */
         public List<Direction> sides(BlockState state) {
             List<Direction> sides = shape.sides(state);
@@ -60,17 +66,25 @@ public final class StorageBlocks {
             if (!vanilla) return AbstractContainerMenu.class;
             return shape == Storage.SHULKER_BOX ? ShulkerBoxMenu.class : ChestMenu.class;
         }
+
+        Synced synced() {
+            return new Synced(BuiltInRegistries.BLOCK.getKey(block), shape, vanilla, turn, itemTurn, source, slots, tanks);
+        }
     }
 
-    private static final Map<Block, Entry> ENTRIES = new LinkedHashMap<>();
+    /** An entry as the server sends it to players. */
+    public record Synced(ResourceLocation block, Storage shape, boolean vanilla, int turn, int itemTurn, String source, String slots, String tanks) {}
+
+    /** Replaced whole, never changed in place: read from the render thread while the server thread builds a new one. */
+    private static volatile Map<Block, Entry> entries = Map.of();
 
     @Nullable
     public static Entry get(BlockState state) {
-        return ENTRIES.get(state.getBlock());
+        return entries.get(state.getBlock());
     }
 
     public static Collection<Entry> entries() {
-        return ENTRIES.values();
+        return entries.values();
     }
 
     /** Whether this scene id is one of ours. */
@@ -78,147 +92,121 @@ public final class StorageBlocks {
         return sceneId != null && CinematicChests.MODID.equals(sceneId.getNamespace());
     }
 
-    // ---- building the list ---------------------------------------------------------------------------
+    // ---- building the list (server) ----------------------------------------------------------------------
 
-    private static void vanilla(Block block, Storage shape) {
+    private static ResourceLocation sceneId(Block block, boolean vanilla) {
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
-        ENTRIES.put(block, new Entry(block, shape, true, ResourceLocation.fromNamespaceAndPath(CinematicChests.MODID, id.getPath()), 0, 0));
+        return ResourceLocation.fromNamespaceAndPath(CinematicChests.MODID, vanilla ? id.getPath() : id.getNamespace() + "/" + id.getPath());
     }
 
-    private static void modded(Block block, Storage shape, int turn, int itemTurn) {
-        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
-        ENTRIES.put(block, new Entry(block, shape, false,
-                ResourceLocation.fromNamespaceAndPath(CinematicChests.MODID, id.getNamespace() + "/" + id.getPath()), turn, itemTurn));
+    private static Entry vanilla(Block block, Storage shape) {
+        return new Entry(block, shape, true, sceneId(block, true), 0, 0, "vanilla", "", "");
     }
 
-    private static void build() {
-        ENTRIES.clear();
-        vanilla(Blocks.CHEST, Storage.CHEST);
-        vanilla(Blocks.TRAPPED_CHEST, Storage.CHEST);
-        vanilla(Blocks.ENDER_CHEST, Storage.ENDER_CHEST);
-        vanilla(Blocks.BARREL, Storage.BARREL);
+    private static Entry modded(Block block, Storage shape, int turn, int itemTurn, String source, String slots, String tanks) {
+        return new Entry(block, shape, false, sceneId(block, false), turn, itemTurn, source, slots, tanks);
+    }
+
+    /**
+     * Server: builds the list from the container files of the server's data ({@code packRules}) and the config, registers it,
+     * and returns it to be sent to the players.
+     */
+    public static List<Synced> rebuild(List<ContainerRule> packRules) {
+        Map<Block, Entry> built = new LinkedHashMap<>();
+        built.put(Blocks.CHEST, vanilla(Blocks.CHEST, Storage.CHEST));
+        built.put(Blocks.TRAPPED_CHEST, vanilla(Blocks.TRAPPED_CHEST, Storage.CHEST));
+        built.put(Blocks.ENDER_CHEST, vanilla(Blocks.ENDER_CHEST, Storage.ENDER_CHEST));
+        built.put(Blocks.BARREL, vanilla(Blocks.BARREL, Storage.BARREL));
         // the plain shulker box and its sixteen colours
         for (Block block : BuiltInRegistries.BLOCK) {
             if (block instanceof ShulkerBoxBlock && "minecraft".equals(BuiltInRegistries.BLOCK.getKey(block).getNamespace())) {
-                vanilla(block, Storage.SHULKER_BOX);
+                built.put(block, vanilla(block, Storage.SHULKER_BOX));
             }
         }
 
         List<Pattern> excluded = new ArrayList<>();
         for (String line : StartupConfig.EXCLUDED.get()) {
-            Pattern pattern = idPattern(line);
+            Pattern pattern = ContainerRule.idPattern(line);
             if (pattern != null) excluded.add(pattern);
             else CinematicChests.LOGGER.warn("[Cinematic Chests] excluded: '{}' is not a block id", line);
         }
 
         if (StartupConfig.AUTO_DETECT.get()) {
-            int found = 0;
             for (Block block : BuiltInRegistries.BLOCK) {
                 ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
-                if ("minecraft".equals(id.getNamespace()) || matches(excluded, id) || ENTRIES.containsKey(block)) continue;
+                if ("minecraft".equals(id.getNamespace()) || built.containsKey(block)) continue;
                 Storage shape = block instanceof ShulkerBoxBlock ? Storage.SHULKER_BOX
                         : block instanceof EnderChestBlock ? Storage.ENDER_CHEST
                         : block instanceof ChestBlock ? Storage.CHEST
                         : block instanceof BarrelBlock ? Storage.BARREL
                         : null;
-                if (shape != null) {
-                    modded(block, shape, 0, 0);
-                    found++;
-                }
-            }
-            if (found > 0) {
-                CinematicChests.LOGGER.info("[Cinematic Chests] detected {} modded storage blocks: {}", found, describe());
+                if (shape != null) built.put(block, modded(block, shape, 0, 0, "detected", "", ContainerRule.AUTO_TANKS));
             }
         }
 
-        int listed = 0;
-        // the built-in entries for mods known to work (only when the mod is installed), then the player's own, which win
-        List<String> lines = new ArrayList<>();
-        if (StartupConfig.BUILT_IN.get()) {
-            for (Map.Entry<String, List<String>> mod : BUILT_IN.entrySet()) {
-                if (com.cinematicchests.platform.Platform.INSTANCE.isModLoaded(mod.getKey())) lines.addAll(mod.getValue());
+        // container files (this mod's own only with builtInSupport on), then the config's lines, which win
+        List<ContainerRule> rules = new ArrayList<>();
+        for (ContainerRule rule : packRules) {
+            if (!StartupConfig.BUILT_IN.get() && rule.source().startsWith(CinematicChests.MODID + ":")) continue;
+            if (rule.applies()) rules.add(rule);
+        }
+        for (String line : StartupConfig.EXTRA.get()) {
+            ContainerRule rule = ContainerRule.fromLine(line);
+            if (rule == null) {
+                CinematicChests.LOGGER.warn("[Cinematic Chests] extraContainers: can't read '{}' (expected modid:block=chest|barrel|shulker|front|top|coffin, optionally with _back, _cw or _ccw, and /N)", line);
+            } else {
+                rules.add(rule);
             }
         }
-        lines.addAll(StartupConfig.EXTRA.get());
-        for (String line : lines) {
-            int eq = line.indexOf('=');
-            Pattern pattern = idPattern(eq < 0 ? line : line.substring(0, eq));
-            String shapeText = eq < 0 ? "front" : line.substring(eq + 1).trim().toLowerCase(java.util.Locale.ROOT);
-            // "/N" after the shape: the item model's quarter turns, when they differ from the block's
-            int itemTurn = -1;
-            int slash = shapeText.indexOf('/');
-            if (slash >= 0) {
-                try {
-                    itemTurn = Math.floorMod(Integer.parseInt(shapeText.substring(slash + 1).trim()), 4);
-                } catch (NumberFormatException e) {
-                    shapeText = "";
-                }
-                if (!shapeText.isEmpty()) shapeText = shapeText.substring(0, slash);
-            }
-            // "front_back", "front_cw", "front_ccw": a front on another side than the block's facing names
-            int turn = 0;
-            if (shapeText.endsWith("_back")) turn = 2;
-            else if (shapeText.endsWith("_ccw")) turn = 3;
-            else if (shapeText.endsWith("_cw")) turn = 1;
-            if (turn != 0) shapeText = shapeText.substring(0, shapeText.lastIndexOf('_'));
-            if (itemTurn < 0) itemTurn = turn;
-            Storage shape = Storage.parse(shapeText);
-            if (pattern == null || shape == null) {
-                CinematicChests.LOGGER.warn("[Cinematic Chests] extraContainers: can't read '{}' (expected modid:block=chest|barrel|shulker|front|top|coffin, optionally with _back, _cw or _ccw, and /N)", line);
-                continue;
-            }
+        for (ContainerRule rule : rules) {
             int matched = 0;
             for (Block block : BuiltInRegistries.BLOCK) {
                 ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
-                if (!pattern.matcher(id.toString()).matches()) continue;
+                if (!rule.matches(id)) continue;
                 matched++;
                 if ("minecraft".equals(id.getNamespace())) {
-                    CinematicChests.LOGGER.warn("[Cinematic Chests] extraContainers: '{}' is a vanilla block; only modded blocks can be added", id);
-                } else if (!matches(excluded, id)) {
-                    // a listed shape overrides a detected one
-                    modded(block, shape, turn, itemTurn);
-                    listed++;
+                    CinematicChests.LOGGER.warn("[Cinematic Chests] {}: '{}' is a vanilla block; only modded blocks can be added", rule.source(), id);
+                } else {
+                    // a later rule overrides an earlier one, and any rule a detected shape
+                    built.put(block, modded(block, rule.shape(), rule.turn(), rule.itemTurn(), rule.source(), rule.slots(), rule.tanks()));
                 }
             }
             if (matched == 0) {
-                // a line for a mod that isn't installed is normal (one config for several modpacks): only say so when debugging
-                String namespace = line.contains(":") ? line.substring(0, line.indexOf(':')).trim() : "";
-                if (com.cinematicchests.platform.Platform.INSTANCE.isModLoaded(namespace)) {
-                    CinematicChests.LOGGER.warn("[Cinematic Chests] extraContainers: no block matches '{}'", line);
-                } else {
-                    CinematicChests.LOGGER.debug("[Cinematic Chests] extraContainers: '{}' skipped, {} is not installed", line, namespace);
-                }
+                CinematicChests.LOGGER.debug("[Cinematic Chests] {}: no block matches", rule.source());
             }
         }
-        if (listed > 0) {
-            CinematicChests.LOGGER.info("[Cinematic Chests] {} blocks from built-in support and extraContainers; all modded storage: {}", listed, describe());
+        built.values().removeIf(entry -> matches(excluded, BuiltInRegistries.BLOCK.getKey(entry.block())));
+        register(built);
+        CinematicChests.LOGGER.info("[Cinematic Chests] modded storage: {}", describe());
+        return entries.values().stream().map(Entry::synced).toList();
+    }
+
+    // ---- what the server sent (client) ---------------------------------------------------------------------
+
+    /** Client: registers the list the server sent. Blocks this client doesn't have are left out. */
+    public static void accept(List<Synced> synced) {
+        Map<Block, Entry> built = new LinkedHashMap<>();
+        for (Synced s : synced) {
+            Block block = BuiltInRegistries.BLOCK.getOptional(s.block()).orElse(null);
+            if (block == null) {
+                CinematicChests.LOGGER.warn("[Cinematic Chests] the server has storage scenes for {}, which this client doesn't have", s.block());
+                continue;
+            }
+            built.put(block, new Entry(block, s.shape(), s.vanilla(), sceneId(block, s.vanilla()), s.turn(), s.itemTurn(), s.source(), s.slots(), s.tanks()));
         }
-        ENTRIES.values().removeIf(entry -> entry.vanilla() && matches(excluded, BuiltInRegistries.BLOCK.getKey(entry.block())));
+        register(built);
+    }
+
+    /** Client: leaving a server, its list goes with it. */
+    public static void clear() {
+        register(Map.of());
     }
 
     private static List<String> describe() {
-        return ENTRIES.values().stream().filter(e -> !e.vanilla())
+        return entries.values().stream().filter(e -> !e.vanilla())
                 .map(e -> BuiltInRegistries.BLOCK.getKey(e.block()) + "=" + e.shape().name().toLowerCase(java.util.Locale.ROOT)
                         + (e.turn() == 0 ? "" : e.turn() == 2 ? "_back" : e.turn() == 1 ? "_cw" : "_ccw")
                         + (e.itemTurn() == e.turn() ? "" : "/" + e.itemTurn())).toList();
-    }
-
-    /**
-     * A block id from the config, where {@code *} stands for any run of characters ({@code sophisticatedstorage:*barrel},
-     * {@code somemod:*}); null when it can't be a block id.
-     */
-    @Nullable
-    static Pattern idPattern(String text) {
-        String trimmed = text.trim().toLowerCase(java.util.Locale.ROOT);
-        if (trimmed.isEmpty() || !trimmed.matches("[a-z0-9_.\\-]+:[a-z0-9_./\\-*]+")) {
-            return null;
-        }
-        StringBuilder regex = new StringBuilder();
-        for (String part : trimmed.split("\\*", -1)) {
-            if (!regex.isEmpty()) regex.append(".*");
-            regex.append(Pattern.quote(part));
-        }
-        return Pattern.compile(regex.toString());
     }
 
     private static boolean matches(List<Pattern> patterns, ResourceLocation id) {
@@ -230,17 +218,18 @@ public final class StorageBlocks {
     }
 
     /**
-     * Registers every entry as a Cinematic Interactions add-on station. The public {@link AddonStations#register} refuses vanilla
-     * blocks, so the definitions go straight into its tables, under the same lock its own methods take. Other add-ons keep
-     * the normal checks, and a block another add-on already gave a scene is left to it.
+     * Replaces this mod's stations in Cinematic Interactions with these. The public {@link AddonStations#register} refuses
+     * vanilla blocks, so the definitions go straight into its tables, under the same lock its own methods take. Other add-ons
+     * keep the normal checks, and a block another add-on already gave a scene is left to it.
      */
-    public static void registerStations() {
-        build();
+    private static void register(Map<Block, Entry> built) {
         int added = 0;
         synchronized (AddonStations.class) {
             Map<ResourceLocation, AddonStations.Definition> byId = AddonStationsAccessor.cinematicchests$byId();
             Map<ResourceLocation, AddonStations.Definition> byBlock = AddonStationsAccessor.cinematicchests$byBlock();
-            for (var it = ENTRIES.values().iterator(); it.hasNext(); ) {
+            byId.keySet().removeIf(StorageBlocks::owns);
+            byBlock.values().removeIf(definition -> owns(definition.id()));
+            for (var it = built.values().iterator(); it.hasNext(); ) {
                 Entry entry = it.next();
                 ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(entry.block());
                 if (byBlock.containsKey(blockId) || byId.containsKey(entry.sceneId())) {
@@ -248,38 +237,15 @@ public final class StorageBlocks {
                     it.remove();
                     continue;
                 }
-                Storage shape = entry.shape();
                 AddonStations.Definition definition = new AddonStations.Definition(entry.sceneId(), blockId, entry.menuClass(), entry::sides);
                 byId.put(entry.sceneId(), definition);
                 byBlock.put(blockId, definition);
                 added++;
             }
+            entries = Map.copyOf(built);
         }
-        CinematicChests.LOGGER.info("[Cinematic Chests] registered {} storage stations", added);
+        CinematicChests.LOGGER.debug("[Cinematic Chests] registered {} storage stations", added);
     }
-
-    /**
-     * Mods whose storage is known to work, added whenever the mod is installed (turned off with builtInSupport): mod id to
-     * config lines, in the same form as extraContainers.
-     */
-    static final Map<String, List<String>> BUILT_IN = Map.of(
-            "sophisticatedstorage", List.of("sophisticatedstorage:*chest=chest", "sophisticatedstorage:*barrel=barrel",
-                    "sophisticatedstorage:*shulker_box=shulker"),
-            // Sophisticated Backpacks' placed backpacks (not its sleeping bag): worked from the front, the items lie on top of the bag
-            "sophisticatedbackpacks", List.of("sophisticatedbackpacks:*backpack=top"),
-            // Mebahel's Draugr chest: a chest by class, but its base is low and its lid only half opens, hanging over where a
-            // chest's items lie, so they stand at its front instead
-            "mebahelcreaturesdraugr", List.of("mebahelcreaturesdraugr:draugr_chest=front"),
-            // Farmer's Delight's cabinets: a door on the front, items standing on it
-            "farmersdelight", List.of("farmersdelight:*_cabinet=front"),
-            // Graveyard's coffins and its stone sarcophagus: two blocks long, the lid slides off, items lie inside
-            "graveyard", List.of("graveyard:*_coffin=coffin", "graveyard:sarcophagus=coffin"),
-            // Macaw's Furniture: drawers, wardrobes, bookshelves, cupboards, counters and kitchen cabinets, all opened from the front
-            // (its desks carry the same storage but never open it)
-            // their facing property names the back of counters and cabinets, and the left side of the rest
-            "mcwfurnitures", List.of("mcwfurnitures:*drawer=front_cw/2", "mcwfurnitures:*wardrobe=front_cw/2", "mcwfurnitures:*cupboard=front_cw/2",
-                    "mcwfurnitures:*bookshelf=front_cw/2",
-                    "mcwfurnitures:*counter=front_back/1", "mcwfurnitures:*kitchen_cabinet=front_back/2"));
 
     /** For the startup config's comments. */
     static final List<String> EXAMPLE_EXTRA = List.of("sophisticatedstorage:*chest=chest", "sophisticatedstorage:*barrel=barrel", "somemod:crate=front");

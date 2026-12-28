@@ -1,8 +1,8 @@
 # Cinematic Chests
 
-Open your storage the cinematic way. An add-on for **Cinematic Interactions** that turns chests, barrels and shulker boxes into first-person scenes, so moving from a furnace to a chest to a crafting table never breaks the flow.
+Open your storage the cinematic way. An add-on for **Cinematic Interactions** that turns chests, barrels, shulker boxes and backpacks into first-person scenes, so moving from a furnace to a chest to a crafting table never breaks the flow.
 
-**Beta.** Requires Cinematic Interactions 0.18.x, on **NeoForge 1.21.1**, **Fabric 1.21.1** or **Forge 1.20.1**, installed on both client and server.
+**Beta.** Requires Cinematic Interactions 0.18.x, on **NeoForge 1.21.1**, **Forge 1.20.1** or **Fabric 1.21.1, 1.21.11 and 26.1.1 to 26.3**, installed on both client and server.
 
 ## How it works
 
@@ -11,6 +11,8 @@ Right-click a chest and you step up to it, the lid swings open, and your items l
 - **Search (F):** type, and everything that doesn't match dims, with a count of what's found. Enter keeps the search while you work; Esc clears it. `#gem` searches tags, `$sharpness` tooltips, `@mod` one mod's items.
 - **Sort (middle mouse):** sorts the storage you're looking into.
 - **Move over:** point at the storage beside, above or below and right-click to step over to it, without leaving the scene.
+- **Big storage:** anything bigger than the chest it looks like is shown a chest at a time. Turn pages with the arrows, the scroll wheel or Page Up/Down.
+- **Tanks:** a block's fluid tanks stand as gauges beside its slots, showing the fluid and how full they are. Click one with a bucket to pour it in, or with an empty bucket to fill it.
 
 Both keys can be changed in Controls, under *Cinematic Chests*.
 
@@ -31,8 +33,34 @@ A barrel facing down, or a shulker box facing sideways or down, opens its normal
 <div class="spoiler">
 
 - **Detected automatically:** storage from other mods that builds on vanilla chests, barrels or shulker boxes, such as **Woodworks**' wooden chests, **Quark**'s variant chests and **Lootr**'s loot chests (everyone still gets their own loot).
-- **Built in:** **Sophisticated Storage** (every chest, barrel and shulker box tier, including big windows like the netherite chest) **Farmer's Delight** cabinets, and **The Graveyard**'s coffins and sarcophagi (worked from a long side, the lid slides off).
-- **Add your own:** list any container in the startup config, wildcards included (`somemod:*_crate=front`).
+- **Built in:** **Sophisticated Storage** (every chest, barrel and shulker box tier, including big windows like the netherite chest), **Sophisticated Backpacks**, **Farmer's Delight** cabinets, **Macaw's Furniture** drawers, wardrobes, bookshelves, cupboards, counters and kitchen cabinets, **Mebahel's Draugr** chests, and **The Graveyard**'s coffins and sarcophagi (worked from a long side, the lid slides off).
+- **Sophisticated Backpacks:** a placed backpack flips its flap open before the items come out. The backpack key sets your worn backpack down in front of you and opens it the same way, then puts it back on when you're done. A backpack in your hand opens too.
+- **Ships (Create: Aeronautics, through Sable):** chests and barrels on a ship open from the top, the same as on the ground. Scenes on ships also need the **Cinematic Sable** add-on.
+- **More backpacks:** the **Cinematic Chests: Unpacked** add-on adds **Traveler's Backpack**, with its two tanks as gauges.
+
+</div>
+
+## Add support for any mod
+
+<div class="spoiler">
+
+Cinematic Chests is also a toolkit. Support for a mod is a small data file, so you can add it yourself in a data pack, a resource pack or your own add-on, without waiting for an update.
+
+- **Container files** (`data/<namespace>/cinematicchests/containers/*.json`) say which blocks open in scenes and how: chest, barrel, shulker, front, top or coffin, and which side is the front. They can leave blocks out, show only some of a block's slots, and pick which sides its tanks are read from. A server's data pack works for every player on it.
+- **Lid files** (`assets/<namespace>/cinematicchests/lids/*.json`) make part of a block's model swing open before the items come out, like a backpack's flap.
+- **`/cinematicchests inspect`** tells you what the block you're looking at is to this mod: its id and state, and the container rule and lid it got. **`/cinematicchests holdopen`** holds a lid open so you can look at it from every side.
+
+A whole container file can be this short:
+
+```json
+{
+  "requires": "somemod",
+  "blocks": ["somemod:*_crate"],
+  "shape": "front"
+}
+```
+
+The old `extraContainers` line in the startup config still works too.
 
 </div>
 
@@ -59,7 +87,8 @@ Upgrades hang on a rack inside the lid. Clip them in, switch them on or off, and
 - **Filters:** allow or block, match by item, mod or tag, durability and components. Edit tag lists in place.
 - **Jukebox:** play, stop, skip, shuffle and repeat.
 - **Alchemy:** set when each potion is used.
-- **Tank and battery:** a live level bar.
+- **Tank:** its Input and Output slots, labelled, with the tank shown as a gauge.
+- **Battery:** its charge shown as a gauge.
 
 </div>
 
@@ -78,9 +107,12 @@ Works on dedicated servers and Open to LAN. Other players see the lid open, and 
 
 ## Requirements
 
-- Minecraft 1.21.1 with NeoForge 21.1.200 or newer, Minecraft 1.21.1 with Fabric (plus Fabric API and Forge Config API Port), or Minecraft 1.20.1 with Forge 47.1 or newer
+- One of:
+  - Minecraft 1.21.1 with NeoForge 21.1.200 or newer
+  - Minecraft 1.20.1 with Forge 47.1 or newer
+  - Minecraft 1.21.1, 1.21.11, 26.1.1, 26.1.2, 26.2 or 26.3 with Fabric, plus Fabric API and Forge Config API Port
 - Cinematic Interactions 0.18.x (required)
-- Optional: Sophisticated Storage, Inventory Sorter, Quark, Inventory Profiles Next, Lootr, Farmer's Delight, The Graveyard, Woodworks. Each is supported only when installed, and none is needed. Sophisticated Storage, Inventory Sorter and Quark have no Fabric versions; on Fabric, Farmer's Delight Refabricated works the same as Farmer's Delight.
+- Optional: Sophisticated Storage, Sophisticated Backpacks, Inventory Sorter, Quark, Inventory Profiles Next, Lootr, Farmer's Delight, Macaw's Furniture, The Graveyard, Mebahel's Draugr, Woodworks, Sable (with Cinematic Sable). Each is supported only when installed, and none is needed. A mod is supported on every version and loader it's released for. Sophisticated Storage, Sophisticated Backpacks, Inventory Sorter and Quark have no Fabric versions. On Fabric, Farmer's Delight Refabricated works the same as Farmer's Delight.
 
 ## Credits
 

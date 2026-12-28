@@ -4,8 +4,8 @@ import java.util.List;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * Which modded blocks get a storage scene. Read once at startup; it must be the same on the server and on every client, since
- * both sides have to agree on which blocks are stations (the same holds for the mods installed).
+ * Which modded blocks get a storage scene, on top of the container files of the server's data ({@link ContainerRule}). Only the
+ * server's copy is used: players are sent the list it builds ({@link ContainerSync}).
  */
 public final class StartupConfig {
     private StartupConfig() {}
@@ -13,7 +13,8 @@ public final class StartupConfig {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
     static {
-        BUILDER.comment("Modded storage blocks. Must match on the server and all clients. Changes apply after a restart.")
+        BUILDER.comment("Modded storage blocks. Only the server's copy is used (in single player, yours); players get its list.",
+                        "Changes apply after a restart. Data packs and other mods can add more with container files.")
                 .push("modded");
     }
 
@@ -22,8 +23,8 @@ public final class StartupConfig {
             .define("autoDetect", true);
 
     public static final ModConfigSpec.BooleanValue BUILT_IN = BUILDER
-            .comment("Give a scene to the storage of mods known to work with this add-on, when they are installed:",
-                    "Sophisticated Storage's chests, barrels and shulker boxes (all tiers); Farmer's Delight's cabinets")
+            .comment("Use this add-on's own container files for the mods it supports out of the box, when they are installed:",
+                    "Sophisticated Storage and Backpacks, Farmer's Delight, Macaw's Furniture, The Graveyard, Mebahel's Draugr")
             .define("builtInSupport", true);
 
     public static final ModConfigSpec.ConfigValue<List<? extends String>> EXTRA = BUILDER

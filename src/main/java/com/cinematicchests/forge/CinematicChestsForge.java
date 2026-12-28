@@ -2,6 +2,8 @@
 /*package com.cinematicchests.forge;
 
 import com.cinematicchests.ChestConfig;
+import com.cinematicchests.ContainerSync;
+import com.cinematicchests.ContainersPayload;
 import com.cinematicchests.CinematicChests;
 import com.cinematicchests.BackpackPayloads;
 import com.cinematicchests.SetFilterSlotPayload;
@@ -23,7 +25,6 @@ import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
@@ -60,6 +61,37 @@ public final class CinematicChestsForge {
                 .decoder(BackpackPayloads.SetDown::decode)
                 .consumerMainThread(BackpackPayloads.SetDown::handle)
                 .add();
+        // the server's storage list
+        CHANNEL.messageBuilder(ContainersPayload.class, 3, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(ContainersPayload::encode)
+                .decoder(ContainersPayload::decode)
+                .consumerMainThread((payload, context) -> {
+                    net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> payload::apply);
+                    context.get().setPacketHandled(true);
+                })
+                .add();
+        // a click on a tank gauge with a fluid container
+        CHANNEL.messageBuilder(com.cinematicchests.TankClickPayload.class, 4, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(com.cinematicchests.TankClickPayload::encode)
+                .decoder(com.cinematicchests.TankClickPayload::decode)
+                .consumerMainThread((payload, context) -> {
+                    com.cinematicchests.TankClickPayload.handle(payload, context.get().getSender());
+                    context.get().setPacketHandled(true);
+                })
+                .add();
+        // the storage list: built from the server's data when it starts and on /reload, sent as players join and after a reload
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.server.ServerStartedEvent event) ->
+                ContainerSync.reload(event.getServer().getResourceManager()));
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.OnDatapackSyncEvent event) -> {
+            if (event.getPlayer() == null) {
+                ContainerSync.reload(event.getPlayerList().getServer().getResourceManager());
+                for (ServerPlayer player : event.getPlayerList().getPlayers()) {
+                    CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player), ContainerSync.payload());
+                }
+            } else {
+                CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(event::getPlayer), ContainerSync.payload());
+            }
+        });
         if (ModList.get().isLoaded("sophisticatedbackpacks")) {
             Backpacks.init();
         }
@@ -88,17 +120,27 @@ public final class CinematicChestsForge {
     /^* Kept apart so a dedicated server never loads the client classes it names. ^/
     private static final class Client {
         static void init(IEventBus modBus) {
-            modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(ChestsClient::registerScenes));
+            // leaving a server, its storage list goes with it
+            MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) ->
+{
+                        com.cinematicchests.StorageBlocks.clear();
+                        com.cinematicchests.client.Lids.clear();
+                    });
             modBus.addListener((RegisterKeyMappingsEvent event) -> ChestsClient.keys().forEach(event::register));
+            MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.RegisterClientCommandsEvent event) ->
+                    event.getDispatcher().register(com.cinematicchests.client.Inspect.command()));
+            // lid files, from the resource packs
+            modBus.addListener((net.minecraftforge.client.event.RegisterClientReloadListenersEvent event) -> event.registerReloadListener(
+                    (net.minecraft.server.packs.resources.ResourceManagerReloadListener) com.cinematicchests.client.Lids::reload));
+            MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.RenderLevelStageEvent event) -> {
+                if (event.getStage() == net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+                    com.cinematicchests.client.Lids.renderStage(event.getPoseStack(), event.getCamera().getPosition());
+                }
+            });
             if (ModList.get().isLoaded("sophisticatedbackpacks")) {
                 // Sophisticated reads its backpack key on every client tick at HIGH priority (both phases): ours goes first
                 MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.HIGHEST, false, (TickEvent.ClientTickEvent event) -> {
                     if (event.phase == TickEvent.Phase.START) WornBackpackClient.tick();
-                });
-                MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.RenderLevelStageEvent event) -> {
-                    if (event.getStage() == net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
-                        com.cinematicchests.client.BagFlap.renderStage(event.getPoseStack(), event.getCamera().getPosition());
-                    }
                 });
             }
         }

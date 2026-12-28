@@ -23,6 +23,8 @@ repositories {
     maven("https://raw.githubusercontent.com/Fuzss/modresources/main/maven/") { name = "Fuzs" }
     // dev-time test mods only
     strictMaven("https://api.modrinth.com/maven", "Modrinth", "maven.modrinth")
+    // Sable Companion: compiled against only; Sable carries it
+    strictMaven("https://maven.ryanhcode.dev/releases", "ryanhcode", "dev.ryanhcode.sable-companion")
 }
 
 dependencies {
@@ -42,6 +44,10 @@ dependencies {
         modCompileOnly(files(cinematicJar))
         modLocalRuntime(files(cinematicJar))
     }
+
+    // Sable Companion (MIT): where blocks on Sable's ships are shown. Compiled against only, never bundled: Sable carries it,
+    // and without Sable it isn't touched (compat/SubLevels).
+    sc.properties.getOrNull("deps.sable_companion")?.let { modCompileOnly("dev.ryanhcode.sable-companion:sable-companion-fabric-$mc:$it") }
 
     // Modded storage to test against: dev runs only. -Pbare leaves them all out.
     if (!project.hasProperty("bare")) {
