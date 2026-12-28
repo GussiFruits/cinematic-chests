@@ -1,0 +1,20 @@
+# Data only (container and lid files): no code to load
+modLoader="lowcodefml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="cinematicchests_unpacked"
+version="${version}"
+displayName="Cinematic Chests: Unpacked"
+authors="GussiFruits"
+description='''
+Backpack mods for Cinematic Chests: their placed backpacks open as first-person scenes, built on Cinematic Chests' container and lid files. Each mod's support turns on only when that mod is installed.
+'''
+
+[[dependencies.cinematicchests_unpacked]]
+    modId="cinematicchests"
+    mandatory=true
+    versionRange="[0.4.0,)"
+    ordering="AFTER"
+    side="BOTH"

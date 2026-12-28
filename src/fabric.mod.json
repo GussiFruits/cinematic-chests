@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "cinematicchests_unpacked",
+  "version": "${version}",
+  "name": "Cinematic Chests: Unpacked",
+  "description": "Backpack mods for Cinematic Chests: their placed backpacks open as first-person scenes, built on Cinematic Chests' container and lid files. Each mod's support turns on only when that mod is installed.",
+  "authors": ["GussiFruits"],
+  "license": "MIT",
+  "environment": "*",
+  "depends": {
+    "cinematicchests": ">=0.4.0"
+  }
+}

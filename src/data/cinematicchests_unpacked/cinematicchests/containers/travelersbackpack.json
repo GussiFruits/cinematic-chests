@@ -1,0 +1,8 @@
+{
+  "requires": "travelersbackpack",
+  "blocks": ["travelersbackpack:*"],
+  "except": ["travelersbackpack:*_sleeping_bag"],
+  "shape": "top",
+  "slots": "BackpackSlotItemHandler",
+  "tanks": ["left", "right"]
+}
