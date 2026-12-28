@@ -231,7 +231,14 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
     private double stepAt = -1;
     private double step;
     /** A lid that opens (see Lids) before the items come out; null for none. */
-    private final com.cinematicchests.LidRule lid;
+    private com.cinematicchests.LidRule lid;
+    /** Which of the block's own slots the scene shows (a container file's "slots"); null for all of them. */
+    @Nullable
+    private final com.cinematicchests.ContainerRule.SlotFilter slotFilter;
+    /** The sides fluid tanks are read from (a container file's "tanks"), the tanks found, and when they were last read. */
+    private final String tankSides;
+    private List<Tanks.Placed> tanks = List.of();
+    private double tanksReadAt = -1;
     /** What the block held when the player stepped away: it settles back in as the scene closes. */
     private Map<Integer, ItemStack> leaving = Map.of();
 
@@ -261,6 +268,9 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         //?} else {
         /*lid = null;
         *///?}
+        com.cinematicchests.StorageBlocks.Entry entry = com.cinematicchests.StorageBlocks.get(state);
+        slotFilter = entry == null ? null : com.cinematicchests.ContainerRule.SlotFilter.of(entry.slots());
+        tankSides = entry == null ? "" : entry.tanks();
         Vec3 up = new Vec3(0, 1, 0);
         boolean facingUp = !state.hasProperty(BlockStateProperties.FACING) || state.getValue(BlockStateProperties.FACING) == Direction.UP;
         partner = shape == Storage.CHEST ? doubleChestPartner(pos, state) : shape == Storage.COFFIN ? coffinPartner(pos, state) : null;
@@ -465,10 +475,18 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         laidOutFor = menu.containerId;
         rackCount = upgrades;
         List<Integer> own = new ArrayList<>();
+        int number = 0;
         for (int i = 0; i < menu.slots.size(); i++) {
             Slot candidate = menu.slots.get(i);
+            if (candidate.container == player.getInventory()) continue;
+            // the block's own slots, counted as a container file's "slots" counts them
+            if (slotFilter != null && !slotFilter.test(number, candidate.getClass())) {
+                number++;
+                continue;
+            }
+            number++;
             // an upgrade's own controls (a crafting grid...) are menu slots too, but not storage
-            if (candidate.container != player.getInventory() && (rack == null || !rack.belongsToUpgrade(candidate))) own.add(i);
+            if (rack == null || !rack.belongsToUpgrade(candidate)) own.add(i);
         }
         slots = own;
         int n = own.size();
@@ -1365,6 +1383,21 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
             sound(SoundEvents.UI_STONECUTTER_SELECT_RECIPE, 0.6f, 1f);
             return;
         }
+        int tank = hovered < 0 ? tankUnderCursor() : -1;
+        if (tank >= 0) {
+            // a fluid container on the cursor pours into the tank, or an empty one is filled from it (the server does it)
+            M menu = menu();
+            if (menu == null) return;
+            if (carried().isEmpty()) {
+                notice(Component.translatable("cinematicchests.tank.hold"));
+                deny();
+                return;
+            }
+            net.minecraft.core.Direction from = tanks.get(tank).from();
+            com.cinematicchests.platform.ClientPlatform.INSTANCE.clickTank(menu.containerId, pos, from == null ? -1 : from.get3DDataValue());
+            tanksReadAt = -1;
+            return;
+        }
         if (hovered < 0) {
             return;
         }
@@ -1647,6 +1680,9 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
     /** The lid is wanted open, this frame. */
     private void openLid() {
         //? if !fabric {
+        // the block's lid as it is now: an upgrade put in mid-scene can change the block's state, and with it its lid
+        var level = Minecraft.getInstance().level;
+        if (level != null) lid = Lids.forState(level.getBlockState(pos));
         if (lid != null) Lids.open(pos, lid);
         //?}
     }
@@ -1719,6 +1755,19 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
             int rgb = line.header() ? 0xB8A27A : !clickable ? 0x9A9A9A : line.line() == hoveredLine ? 0xFFF080 : 0xFFFFFF;
             pushLabel(graphics, at[0], at[1], scale);
             graphics.drawString(font, line.text(), 0, -font.lineHeight / 2, (color & 0xFF000000) | rgb, true);
+            popLabel(graphics);
+        }
+        List<UpgradeRack.Caption> captions = panel != null && rack != null && panelFor >= 0 ? rack.captions(panelFor) : List.of();
+        for (UpgradeRack.Caption caption : captions) {
+            // what the upgrade's slots are for, in the panel's own lettering colour, sized to its cells
+            Vec3 middle = panel.point(caption.col(), caption.row()).add(panel.normal().scale(0.01));
+            double[] at = Picking.toGui(middle);
+            double[] edge = Picking.toGui(middle.add(panel.u().scale(panel.cellU() * 0.5)));
+            if (at == null || edge == null) continue;
+            float scale = (float) Math.max(0.4, Math.min(1.2, Math.hypot(edge[0] - at[0], edge[1] - at[1]) * 2 / 22.0));
+            pushLabel(graphics, at[0], at[1], scale);
+            graphics.drawString(font, caption.text(), -font.width(caption.text()) / 2, -font.lineHeight / 2 + 1,
+                    (color & 0xFF000000) | 0xB8A27A, true);
             popLabel(graphics);
         }
         for (int k = 0; panel != null && k < slotControls.size(); k++) {
@@ -1908,6 +1957,99 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         drawRackButtons(quads, pose, camera);
         drawPageArrows(quads, pose, camera);
         drawPanelExtras(quads, pose, camera);
+        drawTanks(quads, pose, camera);
+    }
+
+    // ---- fluid tanks -------------------------------------------------------------------------------------
+
+    /** Reads the block's tanks again, four times a second: they fill and empty while it is worked (a bucket, a pipe). */
+    private void readTanks() {
+        double now = Scene.clock();
+        if (tanksReadAt >= 0 && now - tanksReadAt < 0.25 && now >= tanksReadAt) return;
+        tanksReadAt = now;
+        var level = Minecraft.getInstance().level;
+        // with an upgrade rack, its tanks show on their upgrade's panel instead
+        boolean auto = com.cinematicchests.ContainerRule.AUTO_TANKS.equals(tankSides);
+        tanks = level == null || tankSides.isEmpty() || auto && rack != null ? List.of() : Tanks.read(level, pos, side, tankSides);
+    }
+
+    /**
+     * Tank {@code k}'s gauge: its middle, and half its width (u) and height (v). The gauges stand beside the storage's slots, on
+     * the side of the block they were read from (beyond the page arrows), each further out than the one before.
+     */
+    @Nullable
+    private Vec3[] tankSpot(int k) {
+        if (k >= tanks.size()) return null;
+        int sideOf = tanks.get(k).side();
+        int before = 0;
+        for (int i = 0; i < k; i++) if (tanks.get(i).side() == sideOf) before++;
+        Grid grid = pageArrowGrid(sideOf < 0 ? 0 : 1);
+        if (grid == null) return null;
+        double sign = sideOf * Math.signum(grid.at().u().dot(right()) == 0 ? 1 : grid.at().u().dot(right()));
+        double halfU = grid.cellU() * 0.2, gap = grid.cellU() * 0.18;
+        double out = grid.at().width() / 2 + (pages > 1 ? grid.at().width() / (1 - 2 * PAGE_ARROW_ROOM) * PAGE_ARROW_ROOM : 0)
+                + gap + halfU + before * (2 * halfU + gap);
+        double halfV = Math.max(grid.rows() * grid.cellV() * 0.9, 0.14) / 2;
+        Vec3 middle = grid.at().center().add(grid.at().u().scale(sign * out)).add(grid.normal().scale(0.001));
+        return new Vec3[]{middle, grid.at().u().scale(halfU), grid.at().v().scale(halfV), grid.normal()};
+    }
+
+    private void drawTanks(VertexConsumer quads, PoseStack pose, Vec3 camera) {
+        readTanks();
+        for (int k = 0; k < tanks.size(); k++) {
+            Vec3[] spot = tankSpot(k);
+            if (spot == null) continue;
+            Tanks.Tank tank = tanks.get(k).tank();
+            drawGauge(quads, pose, spot[0].subtract(camera), spot[1], spot[2], spot[3], tank.fill(), tank.color());
+        }
+    }
+
+    /** The tank under the cursor, or -1. */
+    private int tankUnderCursor() {
+        for (int k = 0; k < tanks.size(); k++) {
+            Vec3[] spot = tankSpot(k);
+            if (spot == null) continue;
+            Vec3 hit = Picking.cursorOnPlane(spot[0], spot[3]);
+            if (hit == null) continue;
+            Vec3 rel = hit.subtract(spot[0]);
+            if (Math.abs(rel.dot(spot[1].normalize())) <= spot[1].length() * 1.3 && Math.abs(rel.dot(spot[2].normalize())) <= spot[2].length()) {
+                return k;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * A gauge drawn as a glass tank: a dark back, the fluid filled from the bottom (-v) to its level with a lighter surface, a
+     * glint down one side, marks at each quarter, and a frame as the slots have. {@code c} is camera-relative.
+     */
+    private static void drawGauge(VertexConsumer quads, PoseStack pose, Vec3 c, Vec3 u, Vec3 v, Vec3 normal, float fill, int argb) {
+        Vec3 lift = normal.scale(0.0004);
+        quad(quads, pose, c, u, v, 0xFF1C1814);
+        float f = Math.max(0f, Math.min(1f, fill));
+        Vec3 at = c.add(lift);
+        if (f > 0) {
+            Vec3 level = v.scale(f);
+            Vec3 middle = at.subtract(v).add(level);
+            quad(quads, pose, middle, u, level, argb);
+            // the surface: a lighter band at the top of the fluid
+            double band = Math.min(f, 0.05);
+            quad(quads, pose, at.subtract(v).add(v.scale(2 * f - band)).add(lift), u, v.scale(band), lerpColor(argb, 0xFFFFFFFF, 0.4f));
+        }
+        Vec3 top = at.add(lift.scale(2));
+        // a glint down the left of the glass
+        quad(quads, pose, top.subtract(u.scale(0.55)), u.scale(0.12), v.scale(0.94), 0x38FFFFFF);
+        // marks at each quarter, on the right
+        for (int q = 1; q < 4; q++) {
+            quad(quads, pose, top.add(u.scale(0.6)).subtract(v).add(v.scale(q / 2.0)), u.scale(0.4), v.scale(0.012), 0x70FFFFFF);
+        }
+        // the frame: four strips along the edges, as thick both ways
+        double t = u.length() * 0.14;
+        Vec3 un = u.normalize().scale(t), vn = v.normalize().scale(t);
+        quad(quads, pose, top.add(v), u.add(un), vn, 0xFF9C8460);
+        quad(quads, pose, top.subtract(v), u.add(un), vn, 0xFF9C8460);
+        quad(quads, pose, top.add(u), un, v, 0xFF9C8460);
+        quad(quads, pose, top.subtract(u), un, v, 0xFF9C8460);
     }
 
     /** The page arrows, drawn like the rack's buttons; one that can't turn further is dimmer. */
@@ -1974,11 +2116,7 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
             Vec3 middle = meterPoint().add(lift).subtract(camera);
             double height = meterHeight();
             Vec3 mu = panel.u().scale(panel.cellU() * 0.18), mv = panel.v().scale(height / 2);
-            quad(quads, pose, middle, mu, mv, 0xFF2A2420);
-            float fill = Math.max(0f, Math.min(1f, meter.fill()));
-            if (fill > 0) {
-                quad(quads, pose, middle.subtract(mv).add(mv.scale(fill)).add(lift), mu, mv.scale(fill), meter.argb());
-            }
+            drawGauge(quads, pose, middle, mu, mv, panel.normal(), meter.fill(), meter.argb());
         }
         double ch = controlPitch() * 0.44;
         for (int k = 0; k < controls.size(); k++) {
@@ -2086,6 +2224,11 @@ public final class StorageScene<M extends AbstractContainerMenu> extends AddonMe
         }
         if (hovered < 0 && hoveredChoice < 0 && overMeter()) {
             return List.of(rack.meter(panelFor).amount());
+        }
+        if (hovered < 0) {
+            int tank = tankUnderCursor();
+            if (tank >= 0) return List.of(tanks.get(tank).tank().line(),
+                    Component.translatable("cinematicchests.tank.click").withStyle(net.minecraft.ChatFormatting.GRAY));
         }
         if (hoveredChoice >= 0 && hoveredChoice < choices.size()) {
             List<Component> lines = new ArrayList<>(Screen.getTooltipFromItem(Minecraft.getInstance(), choices.get(hoveredChoice)));

@@ -102,6 +102,8 @@ dependencies {
             rootProject.file("libs").listFiles { f -> f.name.startsWith("cinematic_sable_compat-") && f.name.endsWith(".jar") }
                 ?.forEach { localRuntime(files(it)) }
         }
+        // -Ptravelers: Traveler's Backpack, for the add-on built on our container and lid files
+        if (project.hasProperty("travelers")) localRuntime("maven.modrinth:travelersbackpack:${prop("test.travelers_backpack")}")
         // Macaw's Furniture: item models bigger than a block, for checking items still fit their slots
         localRuntime("maven.modrinth:macaws-furniture:${prop("test.macaws_furniture")}")
         if (!project.hasProperty("noInventorySorter") && !ipn) {

@@ -80,6 +80,8 @@ test.quark = "PVhkl2hW"
 test.sodium = "npJ9iftz"
 test.create = "UjX6dr61"
 test.sable = "vmXpTRHT"
+# Traveler's Backpack: the first add-on built on our toolkit (-Ptravelers)
+test.travelers_backpack = "AhoYalvq"
 test.create_aeronautics = "demX2roU"
 test.zeta = "K1ud4eOu"
 test.farmers_delight = "XTVZDOol"

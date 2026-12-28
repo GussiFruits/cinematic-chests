@@ -20,13 +20,23 @@ public final class ChestsClient {
         return keys;
     }
 
+    /**
+     * Scene ids already given to Cinematic Interactions. It keeps them for the whole game and refuses an id twice, while the
+     * server sends the list again on each join and /reload: an id is registered once, and its scene takes the block's
+     * current entry when it opens.
+     */
+    private static final java.util.Set<net.minecraft.resources.ResourceLocation> REGISTERED = new java.util.HashSet<>();
+
     /** Runs after the stations the server sent are registered ({@link com.cinematicchests.ContainersPayload#apply}). */
     public static void registerScenes() {
         for (StorageBlocks.Entry entry : StorageBlocks.entries()) {
-            if (AddonStations.byId(entry.sceneId()) == null) {
+            if (AddonStations.byId(entry.sceneId()) == null || !REGISTERED.add(entry.sceneId())) {
                 continue;
             }
-            AddonScenes.register(entry.sceneId(), (pos, state, player, side) -> create(pos, side, state, entry, player));
+            AddonScenes.register(entry.sceneId(), (pos, state, player, side) -> {
+                StorageBlocks.Entry current = StorageBlocks.get(state);
+                return create(pos, side, state, current != null ? current : entry, player);
+            });
         }
     }
 

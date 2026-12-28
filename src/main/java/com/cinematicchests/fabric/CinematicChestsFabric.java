@@ -26,6 +26,10 @@ public final class CinematicChestsFabric implements ModInitializer {
         ServerLifecycleEvents.SERVER_STARTING.register(server -> CinematicChests.setup());
         // the storage list: built from the server's data when it starts and on /reload, sent as players join and after a reload
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(ContainersPayload.TYPE, ContainersPayload.STREAM_CODEC);
+        // a click on a tank gauge with a fluid container (handled on the server thread)
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playC2S().register(com.cinematicchests.TankClickPayload.TYPE, com.cinematicchests.TankClickPayload.STREAM_CODEC);
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(com.cinematicchests.TankClickPayload.TYPE,
+                (payload, context) -> com.cinematicchests.TankClickPayload.handle(payload, context.player()));
         ServerLifecycleEvents.SERVER_STARTED.register(server -> ContainerSync.reload(server.getResourceManager()));
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
             if (success) ContainerSync.reload(resources);

@@ -123,7 +123,8 @@ public final class Lids {
 
     /** A lid being opened, open or closing. */
     private static final class Bag {
-        final LidRule lid;
+        /** Changes with the block's state: an upgrade put in while it is open can give the block another lid. */
+        LidRule lid;
 
         Bag(LidRule lid) {
             this.lid = lid;
@@ -193,11 +194,18 @@ public final class Lids {
             BlockPos pos = entry.getKey();
             Bag bag = entry.getValue();
             BlockState state = level == null ? null : level.getBlockState(pos);
-            if (state == null || forState(state) != bag.lid) {
-                // gone (picked up, broken, put back on): nothing to show
+            LidRule current = state == null ? null : forState(state);
+            if (current == null) {
+                // gone (picked up, broken), or kept shut now: nothing to show
                 if (bag.hidden) unhide(level, pos);
                 it.remove();
                 continue;
+            }
+            if (current != bag.lid) {
+                // the block's state changed while open (a sleeping bag put on): the new lid, as far open as the old one was
+                bag.open = bag.open / bag.lid.time() * current.time();
+                bag.lid = current;
+                if (bag.hidden) rebuild(level, pos, state);
             }
             boolean wanted = now - bag.wantedAt < WANTED_MS;
             bag.open = Math.max(0, Math.min(bag.lid.time(), bag.open + (wanted ? step : -step)));

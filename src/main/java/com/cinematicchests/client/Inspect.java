@@ -96,6 +96,8 @@ public final class Inspect {
             out.add(line("container", entry.shape().name().toLowerCase(java.util.Locale.ROOT)
                     + (entry.vanilla() ? ", vanilla" : "") + ", from " + entry.source()));
             out.add(line("front", "turn " + entry.turn() + ", item turn " + entry.itemTurn() + ", usable sides " + entry.sides(state)));
+            if (!entry.slots().isEmpty()) out.add(line("slots", entry.slots() + " of the block's own"));
+            out.add(line("tanks", entry.tanks().isEmpty() ? "none" : entry.tanks()));
         }
 
         //? if !fabric {

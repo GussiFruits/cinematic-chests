@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.state.properties.Property;
  * {
  *   "requires": "somemod",                            // optional: a mod id (or a list of them) that must be installed
  *   "blocks": ["somemod:*_crate"],                    // block ids; * matches any run of characters
+ *   "except": ["somemod:*_bed"],                      // optional: block ids it leaves out, of those "blocks" names
  *   "when": { "type": "single" },                     // optional: block states this lid is for (all of them)
  *   "unless": { "locked": "true" },                   // optional: block states that keep the lid shut (any of them)
  *   "part": { "from": [1, 12, 1], "to": [15, 16, 15] }, // the box the lid's faces lie in (or "parts": a list of boxes)
@@ -45,7 +46,8 @@ import net.minecraft.world.level.block.state.properties.Property;
  * @param linings none for none
  * @param blankFaces null to leave them as they are
  */
-public record LidRule(String source, List<String> requires, List<Pattern> blocks, Map<String, String> when, Map<String, String> unless,
+public record LidRule(String source, List<String> requires, List<Pattern> blocks, List<Pattern> except, Map<String, String> when,
+                      Map<String, String> unless,
                       List<float[]> parts, float hingeY, float hingeZ, float angle, double time, List<Lining> linings,
                       @Nullable BlankFaces blankFaces) {
 
@@ -91,12 +93,8 @@ public record LidRule(String source, List<String> requires, List<Pattern> blocks
         try {
             if (!element.isJsonObject()) throw new IllegalArgumentException("a lid must be an object");
             JsonObject json = element.getAsJsonObject();
-            List<Pattern> blocks = new ArrayList<>();
-            for (String id : ContainerRule.strings(json.get("blocks"))) {
-                Pattern pattern = ContainerRule.idPattern(id);
-                if (pattern == null) throw new IllegalArgumentException("'" + id + "' is not a block id");
-                blocks.add(pattern);
-            }
+            List<Pattern> blocks = ContainerRule.patterns(json.get("blocks"));
+            List<Pattern> except = ContainerRule.patterns(json.get("except"));
             if (blocks.isEmpty()) throw new IllegalArgumentException("no \"blocks\"");
             Map<String, String> when = states(json, "when");
             Map<String, String> unless = states(json, "unless");
@@ -122,7 +120,7 @@ public record LidRule(String source, List<String> requires, List<Pattern> blocks
                     linings.add(lining(l.getAsJsonObject()));
                 }
             }
-            return new LidRule(source, ContainerRule.strings(json.get("requires")), List.copyOf(blocks), when, unless,
+            return new LidRule(source, ContainerRule.strings(json.get("requires")), blocks, except, when, unless,
                     List.copyOf(parts), hingeY, hingeZ, angle, time, List.copyOf(linings), blankFaces(json));
         } catch (RuntimeException e) {
             CinematicChests.LOGGER.warn("[Cinematic Chests] {}: {}", source, e.getMessage());
@@ -181,11 +179,7 @@ public record LidRule(String source, List<String> requires, List<Pattern> blocks
     }
 
     public boolean matches(ResourceLocation id) {
-        String text = id.toString();
-        for (Pattern pattern : blocks) {
-            if (pattern.matcher(text).matches()) return true;
-        }
-        return false;
+        return ContainerRule.matches(blocks, except, id);
     }
 
     /** Whether this lid is for this state: it has every state {@code when} names (a property it lacks doesn't count). */

@@ -43,6 +43,9 @@ public final class CinematicChestsNeoForge {
         // and the backpack key's ask to set the worn backpack down, with the server's answer
         modBus.addListener(RegisterPayloadHandlersEvent.class, event -> event.registrar("1")
                 .playToServer(SetFilterSlotPayload.TYPE, SetFilterSlotPayload.STREAM_CODEC, SetFilterSlotPayload::handle)
+                // a click on a tank gauge with a fluid container
+                .playToServer(com.cinematicchests.TankClickPayload.TYPE, com.cinematicchests.TankClickPayload.STREAM_CODEC,
+                        (payload, context) -> com.cinematicchests.TankClickPayload.handle(payload, context.player() instanceof ServerPlayer player ? player : null))
                 .playToServer(BackpackPayloads.PutDown.TYPE, BackpackPayloads.PutDown.STREAM_CODEC, BackpackPayloads.PutDown::handle)
                 .playToClient(BackpackPayloads.SetDown.TYPE, BackpackPayloads.SetDown.STREAM_CODEC, BackpackPayloads.SetDown::handle)
                 // the server's storage list

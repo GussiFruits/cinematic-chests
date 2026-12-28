@@ -43,8 +43,11 @@ public final class StorageBlocks {
      * @param itemTurn quarter turns clockwise that bring the front of the block's item model to where a vanilla model has its
      *                front, so that the item shows its front in a scene
      * @param source  where it comes from: vanilla, detected, a container file's id, or config
+     * @param slots   which of the block's own slots its scene shows ({@link ContainerRule#slots}); empty for all
+     * @param tanks   the sides its fluid tanks are read from ({@link ContainerRule#tanks})
      */
-    public record Entry(Block block, Storage shape, boolean vanilla, ResourceLocation sceneId, int turn, int itemTurn, String source) {
+    public record Entry(Block block, Storage shape, boolean vanilla, ResourceLocation sceneId, int turn, int itemTurn, String source,
+                        String slots, String tanks) {
         /** The sides the scene can be worked from. */
         public List<Direction> sides(BlockState state) {
             List<Direction> sides = shape.sides(state);
@@ -65,12 +68,12 @@ public final class StorageBlocks {
         }
 
         Synced synced() {
-            return new Synced(BuiltInRegistries.BLOCK.getKey(block), shape, vanilla, turn, itemTurn, source);
+            return new Synced(BuiltInRegistries.BLOCK.getKey(block), shape, vanilla, turn, itemTurn, source, slots, tanks);
         }
     }
 
     /** An entry as the server sends it to players. */
-    public record Synced(ResourceLocation block, Storage shape, boolean vanilla, int turn, int itemTurn, String source) {}
+    public record Synced(ResourceLocation block, Storage shape, boolean vanilla, int turn, int itemTurn, String source, String slots, String tanks) {}
 
     /** Replaced whole, never changed in place: read from the render thread while the server thread builds a new one. */
     private static volatile Map<Block, Entry> entries = Map.of();
@@ -97,11 +100,11 @@ public final class StorageBlocks {
     }
 
     private static Entry vanilla(Block block, Storage shape) {
-        return new Entry(block, shape, true, sceneId(block, true), 0, 0, "vanilla");
+        return new Entry(block, shape, true, sceneId(block, true), 0, 0, "vanilla", "", "");
     }
 
-    private static Entry modded(Block block, Storage shape, int turn, int itemTurn, String source) {
-        return new Entry(block, shape, false, sceneId(block, false), turn, itemTurn, source);
+    private static Entry modded(Block block, Storage shape, int turn, int itemTurn, String source, String slots, String tanks) {
+        return new Entry(block, shape, false, sceneId(block, false), turn, itemTurn, source, slots, tanks);
     }
 
     /**
@@ -137,7 +140,7 @@ public final class StorageBlocks {
                         : block instanceof ChestBlock ? Storage.CHEST
                         : block instanceof BarrelBlock ? Storage.BARREL
                         : null;
-                if (shape != null) built.put(block, modded(block, shape, 0, 0, "detected"));
+                if (shape != null) built.put(block, modded(block, shape, 0, 0, "detected", "", ContainerRule.AUTO_TANKS));
             }
         }
 
@@ -165,7 +168,7 @@ public final class StorageBlocks {
                     CinematicChests.LOGGER.warn("[Cinematic Chests] {}: '{}' is a vanilla block; only modded blocks can be added", rule.source(), id);
                 } else {
                     // a later rule overrides an earlier one, and any rule a detected shape
-                    built.put(block, modded(block, rule.shape(), rule.turn(), rule.itemTurn(), rule.source()));
+                    built.put(block, modded(block, rule.shape(), rule.turn(), rule.itemTurn(), rule.source(), rule.slots(), rule.tanks()));
                 }
             }
             if (matched == 0) {
@@ -189,7 +192,7 @@ public final class StorageBlocks {
                 CinematicChests.LOGGER.warn("[Cinematic Chests] the server has storage scenes for {}, which this client doesn't have", s.block());
                 continue;
             }
-            built.put(block, new Entry(block, s.shape(), s.vanilla(), sceneId(block, s.vanilla()), s.turn(), s.itemTurn(), s.source()));
+            built.put(block, new Entry(block, s.shape(), s.vanilla(), sceneId(block, s.vanilla()), s.turn(), s.itemTurn(), s.source(), s.slots(), s.tanks()));
         }
         register(built);
     }

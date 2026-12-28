@@ -173,6 +173,15 @@ public final class SophisticatedRack implements UpgradeRack {
             }
             return cells;
         }
+        if (tankSlots(container) != null) {
+            // as its tab: input and output side by side, what each gives back under it (captions() names them)
+            List<Slot> slots = tankSlots(container);
+            cells.put(slots.get(0).index, new int[]{0, 0});
+            cells.put(slots.get(1).index, new int[]{2, 0});
+            cells.put(slots.get(2).index, new int[]{0, 2});
+            cells.put(slots.get(3).index, new int[]{2, 2});
+            return cells;
+        }
         CookingLogicContainer<?> cooking = cooking(container);
         var converter = converter(container);
         List<Map.Entry<String, FilterLogicContainerBase<?, ?>>> filters = filters(container);
@@ -335,6 +344,28 @@ public final class SophisticatedRack implements UpgradeRack {
         return row + (slots.size() + 3) / 4;
     }
 
+    /**
+     * A tank upgrade's slots: input (a full container pours into the tank), output (an empty one is filled from it), then what
+     * each gives back; null for any other upgrade.
+     */
+    @Nullable
+    private static List<Slot> tankSlots(@Nullable UpgradeContainerBase<?, ?> container) {
+        return container instanceof TankUpgradeContainer tank && tank.getSlots().size() >= 4 ? tank.getSlots() : null;
+    }
+
+    /** A tank's "Input" and "Output" under its two slots, then an arrow down from each to what it gives back. */
+    @Override
+    public List<Caption> captions(int i) {
+        if (tankSlots(container(i)) == null) {
+            return List.of();
+        }
+        return List.of(
+                new Caption(0, 0.7, Component.translatable("cinematicchests.panel.input")),
+                new Caption(2, 0.7, Component.translatable("cinematicchests.panel.output")),
+                new Caption(0, 1.3, Component.literal("\u2193")),
+                new Caption(2, 1.3, Component.literal("\u2193")));
+    }
+
     /** The cooking arrow: just before the furnace's result slot. */
     @Nullable
     @Override
@@ -352,6 +383,12 @@ public final class SophisticatedRack implements UpgradeRack {
     @Override
     public Component label(int i, int menuIndex) {
         UpgradeContainerBase<?, ?> container = container(i);
+        List<Slot> tank = tankSlots(container);
+        if (tank != null) {
+            if (tank.get(0).index == menuIndex) return Component.translatable("cinematicchests.panel.tank_input");
+            if (tank.get(1).index == menuIndex) return Component.translatable("cinematicchests.panel.tank_output");
+            return Component.translatable("cinematicchests.panel.result");
+        }
         CookingLogicContainer<?> cooking = cooking(container);
         if (cooking != null && cooking.getCookingSlots().size() >= 3) {
             List<Slot> slots = cooking.getCookingSlots();
@@ -743,7 +780,8 @@ public final class SophisticatedRack implements UpgradeRack {
                     *///?} else {
                     .append(fluid.isEmpty() ? Component.empty() : Component.literal(" ").append(fluid.getHoverName()));
                     //?}
-            return new Meter(fluid.getAmount() / (float) tank.getTankCapacity(), 0xFF000000 | tint, amount);
+            return new Meter(fluid.getAmount() / (float) tank.getTankCapacity(),
+                    com.cinematicchests.client.Tanks.color(fluid.isEmpty() ? net.minecraft.world.level.material.Fluids.EMPTY : fluid.getFluid(), tint), amount);
         }
         if (container instanceof BatteryUpgradeContainer battery && battery.getMaxEnergyStored() > 0) {
             return new Meter(battery.getEnergyStored() / (float) battery.getMaxEnergyStored(), 0xFFD8342C,

@@ -70,6 +70,15 @@ public final class CinematicChestsForge {
                     context.get().setPacketHandled(true);
                 })
                 .add();
+        // a click on a tank gauge with a fluid container
+        CHANNEL.messageBuilder(com.cinematicchests.TankClickPayload.class, 4, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(com.cinematicchests.TankClickPayload::encode)
+                .decoder(com.cinematicchests.TankClickPayload::decode)
+                .consumerMainThread((payload, context) -> {
+                    com.cinematicchests.TankClickPayload.handle(payload, context.get().getSender());
+                    context.get().setPacketHandled(true);
+                })
+                .add();
         // the storage list: built from the server's data when it starts and on /reload, sent as players join and after a reload
         MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.server.ServerStartedEvent event) ->
                 ContainerSync.reload(event.getServer().getResourceManager()));

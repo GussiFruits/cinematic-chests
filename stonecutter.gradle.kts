@@ -50,6 +50,7 @@ stonecutter parameters {
             replace("KeyBindingHelper.getBoundKeyOf(", "KeyMappingHelper.getBoundKeyOf(")
             // Fabric API's payload registries are named by direction and phase
             replace("PayloadTypeRegistry.playS2C()", "PayloadTypeRegistry.clientboundPlay()")
+            replace("PayloadTypeRegistry.playC2S()", "PayloadTypeRegistry.serverboundPlay()")
         }
         string(current.parsed >= "26.2") {
             // the action bar moved into the HUD

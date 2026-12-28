@@ -34,6 +34,8 @@ public record ContainersPayload(List<StorageBlocks.Synced> entries)
             buf.writeByte(entry.turn());
             buf.writeByte(entry.itemTurn());
             buf.writeUtf(entry.source());
+            buf.writeUtf(entry.slots());
+            buf.writeUtf(entry.tanks());
         }
     }
 
@@ -42,7 +44,7 @@ public record ContainersPayload(List<StorageBlocks.Synced> entries)
         List<StorageBlocks.Synced> entries = new ArrayList<>(size);
         for (int i = 0; i < size; i++) {
             entries.add(new StorageBlocks.Synced(buf.readResourceLocation(), buf.readEnum(Storage.class), buf.readBoolean(),
-                    buf.readByte(), buf.readByte(), buf.readUtf()));
+                    buf.readByte(), buf.readByte(), buf.readUtf(), buf.readUtf(), buf.readUtf()));
         }
         return new ContainersPayload(entries);
     }
